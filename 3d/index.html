@@ -394,17 +394,9 @@ html[dir="rtl"] .backbtn svg{transform:rotate(180deg)}
 .pg-plate{height:clamp(300px,40vw,440px);padding:26px;border-radius:24px}
 .pg-plate{overflow:hidden}
   .pg-plate img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(var(--k,1))}
-  /* suggested products under the product page: smaller cards, same style */
+  /* suggested products under the product page: the shop grid's own cards, full size */
   .sugwrap{margin-top:34px}
   .sugtitle{font-size:17px;font-weight:800;margin:0 0 14px}
-  .sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  @media(min-width:900px){.sug{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
-  .sug .card-plate{height:170px;margin:12px 12px 0}
-  @media(min-width:900px){.sug .card-plate{height:200px}}
-  .sug .pcard .nm{font-size:15px}
-  .sug .pcard .cat{font-size:12px}
-  .sug .pcard .price{font-size:14px}
-  .sug .pcard .addbtn{width:32px;height:32px}
 .pbadges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .pbadges .pill{
   padding:6px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink);
@@ -737,7 +729,7 @@ html.dark .was{color:#9fb9be}
       </div>
       <div class="sugwrap" id="pgSugWrap" hidden>
         <h2 class="sugtitle" id="pgSugTitle">منتجات مقترحة</h2>
-        <div class="sug" id="pgSug"></div>
+        <div class="grid" id="pgSug"></div>
       </div>
     </div>
   </div>
