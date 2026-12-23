@@ -1601,12 +1601,18 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
       var authRef = null;
       window.__fbAddOrder = async function(order){
         var payload = Object.assign({}, order, { createdAt: fsMod.serverTimestamp() });
-        var col = fsMod.collection(db, 'orders');
-        var writeOnce = function(){
+        /* one fixed document per order number: a retry overwrites instead of duplicating */
+        var orderRef = fsMod.doc(db, 'orders', order.orderId);
+        var timed = function(promise){
           return Promise.race([
-            fsMod.addDoc(col, payload).then(function(){ return { ok: true }; }),
-            new Promise(function(resolve){ setTimeout(function(){ resolve({ ok: false, reason: 'timeout' }); }, 15000); })
-          ]).catch(function(error){ return { ok: false, reason: 'error', error: error }; });
+            promise,
+            new Promise(function(resolve){ setTimeout(function(){ resolve({ timedOut: true }); }, 15000); })
+          ]);
+        };
+        var writeOnce = function(){
+          return timed(fsMod.setDoc(orderRef, payload).then(function(){ return { ok: true }; }))
+            .then(function(r){ return (r && r.timedOut) ? { ok: false, reason: 'timeout' } : r; })
+            .catch(function(error){ return { ok: false, reason: 'error', error: error }; });
         };
         var first = await writeOnce();
         if (first.ok) return first;
@@ -1623,6 +1629,13 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
           }
         } catch (e) {
           console.error('Order save: waiting for auth failed:', e);
+        }
+        /* the first write may have landed after we stopped waiting for it */
+        try {
+          var probe = await timed(fsMod.getDoc(orderRef));
+          if (probe && !probe.timedOut && probe.exists && probe.exists()) return { ok: true, recovered: true };
+        } catch (e) {
+          console.error('Order save: could not check the previous attempt:', e);
         }
         var second = await writeOnce();
         if (second.ok) return second;
