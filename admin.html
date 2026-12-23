@@ -2,10 +2,11 @@
 <html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SMART-FI - Product control</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SMART-FI - Control</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#06b6d4">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%2306b6d4%27/%3E%3Cpath d=%27M50 18L18 44v38h18V60h28v22h18V44L50 18Z%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%278%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
     <script type="importmap">
     {
@@ -20,10 +21,10 @@
     <style>
         body { font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
         .field { width: 100%; border: 1px solid #cffafe; border-radius: .65rem; padding: .55rem .7rem; font-size: .875rem; color: #083344; background: #fff; }
-        .field:focus { outline: none; border-color: #0891b2; }
-        .lbl { display: block; font-size: .7rem; font-weight: 700; color: #0e7490; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
+        .field:focus { outline: none; border-color: #0891b2; box-shadow: 0 0 0 3px rgba(8,145,178,.12); }
+        .lbl { display: block; font-size: .68rem; font-weight: 700; color: #0e7490; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
         .row-btn { width: 100%; text-align: start; }
-        .row-btn.active { border-color: #0891b2; background: #ecfeff; }
+        .tab-on { background: #fff; color: #083344; }
     </style>
 </head>
 <body class="bg-cyan-50 text-cyan-950">
@@ -36,22 +37,33 @@
 </div>
 
 <!-- Sign in -->
-<div id="signin-screen" class="hidden min-h-screen flex items-center justify-center px-4">
-    <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-cyan-100 p-6">
-        <h1 class="text-xl font-bold">SMART-FI control</h1>
-        <p class="text-xs text-cyan-600 mt-1 mb-5">Sign in with the shop owner account.</p>
-        <form id="signin-form" class="space-y-3">
-            <div>
-                <label class="lbl" for="email">Email</label>
-                <input id="email" type="email" class="field" autocomplete="username" required>
+<div id="signin-screen" class="hidden min-h-screen flex items-center justify-center px-4 bg-cyan-50">
+    <div class="w-full max-w-sm">
+        <div class="flex items-center gap-3 mb-5 justify-center">
+            <div class="w-11 h-11 bg-cyan-950 rounded-xl flex items-center justify-center text-white">
+                <i class="fa-solid fa-house-signal"></i>
             </div>
             <div>
-                <label class="lbl" for="password">Password</label>
-                <input id="password" type="password" class="field" autocomplete="current-password" required>
+                <div class="text-lg font-bold tracking-tight">SMART<span class="text-cyan-500">FI</span></div>
+                <div class="text-[10px] text-cyan-600 font-semibold tracking-wider uppercase">Control panel</div>
             </div>
-            <div id="signin-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
-            <button id="signin-btn" type="submit" class="w-full bg-cyan-950 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-cyan-900 disabled:opacity-60">Sign in</button>
-        </form>
+        </div>
+        <div class="bg-white rounded-2xl shadow-xl border border-cyan-100 p-6">
+            <p class="text-xs text-cyan-600 mb-4">Sign in with the shop owner account to edit products and settings.</p>
+            <form id="signin-form" class="space-y-3">
+                <div>
+                    <label class="lbl" for="email">Email</label>
+                    <input id="email" type="email" class="field" autocomplete="username" required>
+                </div>
+                <div>
+                    <label class="lbl" for="password">Password</label>
+                    <input id="password" type="password" class="field" autocomplete="current-password" required>
+                </div>
+                <div id="signin-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
+                <button id="signin-btn" type="submit" class="w-full bg-cyan-950 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-cyan-900 disabled:opacity-60">Sign in</button>
+            </form>
+            <a href="/" class="mt-4 block text-center text-xs text-cyan-600 hover:underline">Back to the shop</a>
+        </div>
     </div>
 </div>
 
@@ -67,54 +79,108 @@
 
 <!-- App -->
 <div id="app" class="hidden min-h-screen flex flex-col">
-    <header class="bg-cyan-950 text-white px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-3">
-            <span class="font-bold">SMART-FI control</span>
-            <a href="/" target="_blank" class="text-xs bg-cyan-800 hover:bg-cyan-700 px-2.5 py-1 rounded-lg">Open the shop</a>
+    <header class="bg-cyan-950 text-white">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-cyan-950">
+                    <i class="fa-solid fa-house-signal"></i>
+                </div>
+                <div>
+                    <div class="text-lg font-bold tracking-tight leading-tight">SMART<span class="text-cyan-300">FI</span></div>
+                    <div class="text-[10px] text-cyan-300 font-semibold tracking-wider uppercase">Control panel</div>
+                </div>
+                <a href="/" target="_blank" class="ms-2 text-xs bg-cyan-800 hover:bg-cyan-700 px-2.5 py-1.5 rounded-lg">
+                    <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Open the shop
+                </a>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+                <span id="who" class="text-cyan-200"></span>
+                <button id="signout" class="bg-white text-cyan-950 font-bold px-3 py-1.5 rounded-lg">Sign out</button>
+            </div>
         </div>
-        <div class="flex items-center gap-3 text-xs">
-            <span id="who" class="text-cyan-200"></span>
-            <button id="signout" class="bg-white text-cyan-950 font-bold px-3 py-1.5 rounded-lg">Sign out</button>
+        <div class="max-w-7xl mx-auto px-4 flex gap-1">
+            <button data-tab="products" class="tab tab-on text-sm font-bold px-4 py-2.5 rounded-t-xl">Products</button>
+            <button data-tab="settings" class="tab text-sm font-bold px-4 py-2.5 rounded-t-xl text-cyan-200">Shop settings</button>
         </div>
     </header>
 
-    <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-3 flex-wrap">
-        <input id="search" type="search" placeholder="Search products by name..." class="field max-w-xs">
-        <span id="count" class="text-xs text-cyan-600"></span>
-        <div class="flex-1"></div>
-        <button id="seed" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg" title="Copies the catalogue built into index.html into the database. Use once.">
-            <i class="fa-solid fa-database mr-1"></i> Load built-in catalogue
-        </button>
-        <button id="add" class="text-xs bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-3 py-2 rounded-lg">
-            <i class="fa-solid fa-plus mr-1"></i> New product
-        </button>
-        <button id="reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
-            <i class="fa-solid fa-rotate mr-1"></i> Reload
-        </button>
+    <div id="notice" class="hidden px-4 py-2 text-xs"></div>
+
+    <!-- Products tab -->
+    <div id="tab-products" class="flex-1">
+        <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-2 flex-wrap">
+            <input id="search" type="search" placeholder="Search by name..." class="field max-w-xs">
+            <span id="count" class="text-xs text-cyan-600"></span>
+            <div class="flex-1"></div>
+            <button id="add" class="text-xs bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-plus mr-1"></i> New product
+            </button>
+            <button id="seed" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg" title="Copies the catalogue built into index.html into the database. Use once.">
+                <i class="fa-solid fa-database mr-1"></i> Load built-in catalogue
+            </button>
+            <button id="reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-rotate mr-1"></i> Reload
+            </button>
+        </div>
+        <main class="max-w-7xl mx-auto w-full grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-4 p-4 items-start">
+            <section class="bg-white rounded-2xl border border-cyan-100 shadow-sm overflow-hidden">
+                <div id="list" class="max-h-[70vh] overflow-y-auto divide-y divide-cyan-50"></div>
+            </section>
+            <section id="editor" class="bg-white rounded-2xl border border-cyan-100 shadow-sm p-4">
+                <p class="text-sm text-cyan-600">Pick a product on the left, or press "New product".</p>
+            </section>
+        </main>
     </div>
 
-    <div id="notice" class="hidden px-4 py-2 text-xs border-b border-cyan-100"></div>
+    <!-- Settings tab -->
+    <div id="tab-settings" class="hidden flex-1">
+        <div class="max-w-4xl mx-auto w-full p-4">
+            <div class="bg-white rounded-2xl border border-cyan-100 shadow-sm p-5">
+                <h2 class="text-lg font-bold">Shop settings</h2>
+                <p class="text-xs text-cyan-600 mt-1 mb-4">These values show on every page of the shop. Leave a field empty to keep the built-in text.</p>
 
-    <main class="flex-1 grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-4 p-4 items-start">
-        <section class="bg-white rounded-2xl border border-cyan-100 shadow-sm overflow-hidden">
-            <div id="list" class="max-h-[70vh] overflow-y-auto divide-y divide-cyan-50"></div>
-        </section>
+                <h3 class="text-sm font-bold text-cyan-800 mt-4 mb-2"><i class="fa-solid fa-wallet mr-1"></i> Payment and WhatsApp numbers</h3>
+                <div class="grid md:grid-cols-3 gap-3">
+                    <div><label class="lbl" for="s-vodafoneNumber">Vodafone Cash number</label><input id="s-vodafoneNumber" class="field" inputmode="tel"></div>
+                    <div><label class="lbl" for="s-instapayNumber">InstaPay number</label><input id="s-instapayNumber" class="field" inputmode="tel"></div>
+                    <div><label class="lbl" for="s-whatsappNumber">WhatsApp order number</label><input id="s-whatsappNumber" class="field" inputmode="tel"></div>
+                </div>
+                <p class="text-[11px] text-cyan-500 mt-1">Orders open WhatsApp on this number. Type it with the 0 in front, as on the phone.</p>
 
-        <section id="editor" class="bg-white rounded-2xl border border-cyan-100 shadow-sm p-4">
-            <p class="text-sm text-cyan-600">Pick a product on the left, or create a new one.</p>
-        </section>
-    </main>
+                <h3 class="text-sm font-bold text-cyan-800 mt-5 mb-2"><i class="fa-solid fa-store mr-1"></i> Names and text</h3>
+                <div class="grid md:grid-cols-2 gap-3">
+                    <div><label class="lbl" for="s-storeName">Store name (English)</label><input id="s-storeName" class="field"></div>
+                    <div><label class="lbl" for="s-storeNameAr">Store name (Arabic)</label><input id="s-storeNameAr" class="field" dir="rtl"></div>
+                    <div><label class="lbl" for="s-tagline">Line under the name (English)</label><input id="s-tagline" class="field"></div>
+                    <div><label class="lbl" for="s-taglineAr">Line under the name (Arabic)</label><input id="s-taglineAr" class="field" dir="rtl"></div>
+                    <div><label class="lbl" for="s-heroTitle">Home page title (English)</label><input id="s-heroTitle" class="field"></div>
+                    <div><label class="lbl" for="s-heroTitleAr">Home page title (Arabic)</label><input id="s-heroTitleAr" class="field" dir="rtl"></div>
+                    <div><label class="lbl" for="s-heroSubtitle">Home page line under the title (English)</label><input id="s-heroSubtitle" class="field"></div>
+                    <div><label class="lbl" for="s-heroSubtitleAr">Home page line under the title (Arabic)</label><input id="s-heroSubtitleAr" class="field" dir="rtl"></div>
+                    <div class="md:col-span-2"><label class="lbl" for="s-footerNote">Footer line (English)</label><textarea id="s-footerNote" rows="2" class="field"></textarea></div>
+                    <div class="md:col-span-2"><label class="lbl" for="s-footerNoteAr">Footer line (Arabic)</label><textarea id="s-footerNoteAr" rows="2" class="field" dir="rtl"></textarea></div>
+                </div>
+
+                <div class="flex items-center gap-2 mt-5">
+                    <button id="save-settings" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Save settings</button>
+                    <button id="reload-settings" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-4 py-2.5 rounded-xl text-sm">Reload</button>
+                    <span id="settings-msg" class="text-xs"></span>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script type="module">
     import { initializeApp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
     // ==========================================================================
     //  WHO MAY EDIT THE SHOP
     //  Add or remove addresses in this list. That is the only change needed to
-    //  give someone else access. Keep the same list in the Firestore rules.
+    //  give someone else access. The same list lives in index.html and in the
+    //  Firestore rules.
     // ==========================================================================
     const ALLOWED_EMAILS = [
         'abdelrahmanwael5101@gmail.com'
@@ -138,8 +204,8 @@
     const $ = (id) => document.getElementById(id);
     const show = (id) => ['loading', 'signin-screen', 'denied-screen', 'app'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
 
-    let products = [];        // rows currently in the database
-    let editing = null;       // product object being edited (or a new one)
+    let products = [];
+    let editing = null;
     let busy = false;
 
     const CATEGORIES = [
@@ -155,11 +221,36 @@
         'Curtain Solutions': 'حلول الستائر'
     };
 
+    // ------------------------------------------------------------ helpers
+    // "١٢٬٥٠٠ جنيه" and "12,500 EGP" both become 12500.
+    function toNumber(value) {
+        if (typeof value === 'number') return isFinite(value) ? value : 0;
+        if (value === null || value === undefined) return 0;
+        const digits = '٠١٢٣٤٥٦٧٨٩';
+        const digitsFa = '۰۱۲۳۴۵۶۷۸۹';
+        let text = String(value).trim();
+        text = text.replace(/[٠-٩]/g, (d) => digits.indexOf(d))
+                   .replace(/[۰-۹]/g, (d) => digitsFa.indexOf(d))
+                   .replace(/٫/g, '.')
+                   .replace(/[\u066C,\s]/g, '')
+                   .replace(/[^0-9.]/g, '');
+        const n = parseFloat(text);
+        return isFinite(n) ? n : 0;
+    }
+
+    // Keeps a phone number as text so a leading 0 survives.
+    function toPhoneText(value) {
+        const digits = '٠١٢٣٤٥٦٧٨٩';
+        return String(value == null ? '' : value).trim()
+            .replace(/[٠-٩]/g, (d) => digits.indexOf(d))
+            .replace(/[^0-9+]/g, '');
+    }
+
     function notice(text, kind = 'info') {
         const el = $('notice');
         if (!text) { el.classList.add('hidden'); return; }
         el.textContent = text;
-        el.className = 'px-4 py-2 text-xs border-b border-cyan-100 ' + (
+        el.className = 'px-4 py-2 text-xs ' + (
             kind === 'error' ? 'bg-red-50 text-red-700' :
             kind === 'ok' ? 'bg-emerald-50 text-emerald-700' :
             'bg-cyan-50 text-cyan-800'
@@ -167,17 +258,17 @@
     }
 
     function describeError(err) {
-        const code = (err && (err.code || err.message)) || 'unknown';
-        if (String(code).includes('permission-denied')) {
-            return 'Firestore refused the change. The database rules have not been applied yet, so nothing was saved.';
+        const code = String((err && (err.code || err.message)) || 'unknown');
+        if (code.includes('permission-denied')) {
+            return 'The database refused the change, so nothing was saved. The Firestore rules have not been applied yet.';
         }
-        if (String(code).includes('unavailable')) {
+        if (code.includes('unavailable')) {
             return 'The database is unreachable right now. Check the connection and try again.';
         }
         return 'Something went wrong: ' + code;
     }
 
-    // ---------------------------------------------------------------- auth
+    // --------------------------------------------------------------- auth
     $('signin-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = $('signin-btn');
@@ -204,8 +295,7 @@
     $('signout').addEventListener('click', () => signOut(auth));
     $('denied-signout').addEventListener('click', () => signOut(auth));
 
-    // If the auth check is slow (weak connection, blocked storage), do not
-    // leave him staring at a spinner: show the sign-in form after a few seconds.
+    // If the auth check is slow, do not leave him on a spinner.
     setTimeout(() => {
         const loading = $('loading');
         if (loading && !loading.classList.contains('hidden')) show('signin-screen');
@@ -214,8 +304,7 @@
     onAuthStateChanged(auth, async (user) => {
         if (!user) { show('signin-screen'); return; }
         const email = (user.email || '').toLowerCase();
-        const allowed = ALLOWED_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email);
-        if (!allowed) {
+        if (!ALLOWED_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email)) {
             $('denied-email').textContent = user.email || '(no email)';
             show('denied-screen');
             return;
@@ -223,9 +312,22 @@
         $('who').textContent = user.email;
         show('app');
         await loadProducts();
+        await loadSettings();
     });
 
-    // ------------------------------------------------------------- loading
+    // --------------------------------------------------------------- tabs
+    document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+        const tab = b.getAttribute('data-tab');
+        document.querySelectorAll('.tab').forEach((x) => {
+            const on = x === b;
+            x.classList.toggle('tab-on', on);
+            x.classList.toggle('text-cyan-200', !on);
+        });
+        $('tab-products').classList.toggle('hidden', tab !== 'products');
+        $('tab-settings').classList.toggle('hidden', tab !== 'settings');
+    }));
+
+    // ------------------------------------------------------------ products
     async function loadProducts() {
         notice('Reading the catalogue...');
         try {
@@ -233,6 +335,7 @@
             products = [];
             snap.forEach((d) => {
                 const v = d.data() || {};
+                const images = Array.isArray(v.images) && v.images.length ? v.images : (v.image ? [v.image] : []);
                 products.push({
                     docId: d.id,
                     id: v.id !== undefined && v.id !== null ? v.id : d.id,
@@ -242,20 +345,21 @@
                     categoryAr: v.categoryAr || '',
                     description: v.description || '',
                     descriptionAr: v.descriptionAr || '',
-                    wifiPrice: Number(v.wifiPrice) || 0,
-                    zigbeePrice: Number(v.zigbeePrice) || 0,
-                    oldPrice: v.oldPrice ? Number(v.oldPrice) : '',
+                    wifiPrice: toNumber(v.wifiPrice),
+                    zigbeePrice: toNumber(v.zigbeePrice),
+                    oldPrice: toNumber(v.oldPrice) || '',
                     hasBoth: !!v.hasBoth,
                     badge: v.badge || '',
-                    image: v.image || '',
+                    image: images[0] || '',
+                    images: images,
                     visible: v.visible !== false,
-                    order: Number(v.order) || 0
+                    order: toNumber(v.order)
                 });
             });
             products.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
             notice(products.length
                 ? products.length + ' products in the database.'
-                : 'The database is empty. Use "Load built-in catalogue" once to copy the 39 products from the shop page.', products.length ? 'ok' : 'info');
+                : 'The database is empty. Press "Load built-in catalogue" once to copy the 39 products from the shop page.', products.length ? 'ok' : 'info');
         } catch (err) {
             products = [];
             notice(describeError(err), 'error');
@@ -263,13 +367,9 @@
         renderList();
     }
 
-    // ---------------------------------------------------------------- list
     function renderList() {
         const q = ($('search').value || '').trim().toLowerCase();
-        const rows = products.filter((p) => {
-            if (!q) return true;
-            return (p.name + ' ' + p.nameAr + ' ' + p.category).toLowerCase().includes(q);
-        });
+        const rows = products.filter((p) => !q || (p.name + ' ' + p.nameAr + ' ' + p.category).toLowerCase().includes(q));
         $('count').textContent = q ? rows.length + ' of ' + products.length : products.length + ' products';
         const list = $('list');
         list.innerHTML = '';
@@ -280,7 +380,9 @@
         rows.forEach((p) => {
             const wrap = document.createElement('div');
             wrap.className = 'flex items-center gap-3 p-2.5';
-            const img = p.image ? '<img src="' + p.image + '" alt="" class="w-12 h-12 object-contain bg-cyan-50 rounded-lg p-1">' : '<div class="w-12 h-12 bg-cyan-50 rounded-lg"></div>';
+            const img = p.image
+                ? '<img src="' + p.image + '" alt="" class="w-12 h-12 object-contain bg-cyan-50 rounded-lg p-1">'
+                : '<div class="w-12 h-12 bg-cyan-50 rounded-lg"></div>';
             wrap.innerHTML = img
                 + '<button class="row-btn flex-1 text-start" data-edit="' + p.docId + '">'
                 + '<span class="block text-sm font-bold truncate">' + (p.name || '(no name)') + '</span>'
@@ -311,7 +413,7 @@
         renderList();
     }
 
-    // -------------------------------------------------------------- editor
+    // ------------------------------------------------------------- editor
     function field(id, label, value, opts = {}) {
         const type = opts.type || 'text';
         const dir = opts.dir ? ' dir="' + opts.dir + '"' : '';
@@ -329,57 +431,81 @@
         return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><input id="f-' + id + '" type="' + type + '" class="field" value="' + (value == null ? '' : String(value).replace(/"/g, '&quot;')) + '"' + dir + '></div>';
     }
 
+    function nextId() {
+        const nums = products.map((p) => Number(p.id)).filter((n) => isFinite(n));
+        return nums.length ? Math.max.apply(null, nums) + 1 : 1;
+    }
+
     function openEditor(docId) {
-        const p = docId === 'new'
-            ? { docId: null, id: nextId(), name: '', nameAr: '', category: CATEGORIES[0], categoryAr: CATEGORIES_AR[CATEGORIES[0]], description: '', descriptionAr: '', wifiPrice: '', zigbeePrice: '', oldPrice: '', hasBoth: false, badge: '', image: '', visible: true, order: products.length + 1 }
+        const isNew = docId === 'new';
+        const p = isNew
+            ? {
+                docId: null, id: nextId(), name: '', nameAr: '', category: CATEGORIES[0],
+                categoryAr: CATEGORIES_AR[CATEGORIES[0]], description: '', descriptionAr: '',
+                wifiPrice: '', zigbeePrice: '', oldPrice: '', hasBoth: false, badge: '',
+                image: '', images: [], visible: true, order: products.length + 1
+            }
             : products.find((x) => x.docId === docId);
         if (!p) return;
         editing = p;
         $('editor').innerHTML = ''
             + '<div class="flex items-center justify-between gap-3 mb-4">'
-            + '  <h2 class="text-lg font-bold">' + (docId === 'new' ? 'New product' : 'Edit product') + '</h2>'
+            + '  <h2 class="text-lg font-bold">' + (isNew ? 'New product' : 'Edit product') + '</h2>'
             + '  <span class="text-xs text-cyan-500">id ' + p.id + '</span>'
+            + '</div>'
+            + '<div class="mb-4 p-3 rounded-xl border border-cyan-100 bg-cyan-50/40 flex items-center gap-3">'
+            + '  <img id="card-preview-img" src="' + (p.image || '') + '" alt="" class="w-16 h-16 object-contain bg-white rounded-lg p-1 border border-cyan-100">'
+            + '  <div class="min-w-0">'
+            + '    <div class="text-[10px] font-bold text-cyan-500 uppercase tracking-wider">Preview on the shop</div>'
+            + '    <div id="card-preview-name" class="text-sm font-bold truncate">' + (p.name || 'Product name') + '</div>'
+            + '    <div id="card-preview-price" class="text-sm text-cyan-700 font-bold">' + (p.wifiPrice === '' ? 'Price' : Number(toNumber(p.wifiPrice)).toLocaleString() + ' EGP') + '</div>'
+            + '  </div>'
             + '</div>'
             + '<div class="grid md:grid-cols-2 gap-3">'
             + field('name', 'Name (English)', p.name)
             + field('nameAr', 'Name (Arabic)', p.nameAr, { dir: 'rtl' })
             + field('category', 'Category', p.category, { type: 'select', options: CATEGORIES })
             + field('categoryAr', 'Category (Arabic)', p.categoryAr, { dir: 'rtl' })
-            + field('wifiPrice', 'Price (EGP)', p.wifiPrice, { type: 'number' })
-            + field('oldPrice', 'Old / crossed-out price (optional)', p.oldPrice, { type: 'number' })
-            + field('zigbeePrice', 'Zigbee price (used when a product has both versions)', p.zigbeePrice, { type: 'number' })
+            + field('wifiPrice', 'Price (EGP)', p.wifiPrice)
+            + field('oldPrice', 'Discount: old price to cross out (optional)', p.oldPrice)
+            + field('zigbeePrice', 'Zigbee price (only when a product has both versions)', p.zigbeePrice)
             + field('badge', 'Badge on the photo (e.g. ZIGBEE/WIFI)', p.badge)
             + '</div>'
             + '<div class="grid md:grid-cols-2 gap-3 mt-3">'
             + field('description', 'Description (English)', p.description, { type: 'textarea', rows: 8 })
             + field('descriptionAr', 'Description (Arabic)', p.descriptionAr, { type: 'textarea', rows: 8, dir: 'rtl' })
             + '</div>'
-            + '<div class="mt-3">' + field('image', 'Image address (URL, or a path inside the site such as vendor/...)', p.image) + '</div>'
-            + '<div class="flex items-center gap-3 mt-2">'
-            + '  <img id="preview" src="' + (p.image || '') + '" alt="" class="w-16 h-16 object-contain bg-cyan-50 rounded-lg p-1 border border-cyan-100">'
-            + '  <div class="flex flex-col gap-2">' + field('hasBoth', 'This product has a Zigbee version too', p.hasBoth, { type: 'checkbox' }) + field('visible', 'Visible on the shop', p.visible !== false, { type: 'checkbox' }) + '</div>'
+            + '<div class="mt-3">'
+            + field('images', 'Images - one address per line. The first one is the photo on the card.', (p.images && p.images.length ? p.images : (p.image ? [p.image] : [])).join('\n'), { type: 'textarea', rows: 3 })
+            + '</div>'
+            + '<div class="flex items-center gap-4 mt-2">'
+            + field('hasBoth', 'This product has a Zigbee version too', p.hasBoth, { type: 'checkbox' })
+            + field('visible', 'Visible on the shop', p.visible !== false, { type: 'checkbox' })
             + '</div>'
             + '<div class="flex items-center gap-2 mt-5 flex-wrap">'
             + '  <button id="save" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Save</button>'
             + '  <button id="cancel" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-4 py-2.5 rounded-xl text-sm">Cancel</button>'
-            + (docId === 'new' ? '' : '  <button id="del" class="ms-auto bg-red-50 hover:bg-red-100 text-red-700 font-bold px-4 py-2.5 rounded-xl text-sm">Delete</button>')
+            + (isNew ? '' : '  <button id="del" class="ms-auto bg-red-50 hover:bg-red-100 text-red-700 font-bold px-4 py-2.5 rounded-xl text-sm">Delete</button>')
             + '</div>'
             + '<div id="save-msg" class="mt-3 text-xs"></div>';
 
-        $('f-image').addEventListener('input', (e) => { $('preview').src = e.target.value; });
+        $('f-images').addEventListener('input', (e) => {
+            const first = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
+            $('card-preview-img').src = first;
+        });
+        $('f-name').addEventListener('input', (e) => { $('card-preview-name').textContent = e.target.value || 'Product name'; });
+        $('f-wifiPrice').addEventListener('input', (e) => {
+            const n = toNumber(e.target.value);
+            $('card-preview-price').textContent = n ? n.toLocaleString() + ' EGP' : 'Price';
+        });
         $('f-category').addEventListener('change', (e) => { $('f-categoryAr').value = CATEGORIES_AR[e.target.value] || ''; });
         $('save').addEventListener('click', saveProduct);
-        $('cancel').addEventListener('click', () => { editing = null; $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or create a new one.</p>'; });
-        const del = $('del');
-        if (del) del.addEventListener('click', deleteProduct);
-    }
-
-    function nextId() {
-        const nums = products.map((p) => Number(p.id)).filter((n) => isFinite(n));
-        return nums.length ? Math.max.apply(null, nums) + 1 : 1;
+        $('cancel').addEventListener('click', () => { editing = null; $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or press "New product".</p>'; });
+        if ($('del')) $('del').addEventListener('click', deleteProduct);
     }
 
     function collect() {
+        const images = $('f-images').value.split('\n').map((x) => x.trim()).filter(Boolean);
         return {
             id: Number(editing.id),
             name: $('f-name').value.trim(),
@@ -388,12 +514,13 @@
             categoryAr: $('f-categoryAr').value.trim(),
             description: $('f-description').value,
             descriptionAr: $('f-descriptionAr').value,
-            wifiPrice: Number($('f-wifiPrice').value) || 0,
-            zigbeePrice: Number($('f-zigbeePrice').value) || 0,
-            oldPrice: $('f-oldPrice').value === '' ? null : Number($('f-oldPrice').value),
+            wifiPrice: toNumber($('f-wifiPrice').value),
+            zigbeePrice: toNumber($('f-zigbeePrice').value),
+            oldPrice: toNumber($('f-oldPrice').value) || null,
             hasBoth: $('f-hasBoth').checked,
             badge: $('f-badge').value.trim(),
-            image: $('f-image').value.trim(),
+            image: images[0] || '',
+            images: images,
             visible: $('f-visible').checked,
             order: Number(editing.order) || products.length + 1,
             updatedAt: new Date().toISOString()
@@ -406,7 +533,7 @@
         const payload = collect();
         if (!payload.name || !payload.image) {
             msg.className = 'mt-3 text-xs text-red-600';
-            msg.textContent = 'A name and an image are needed.';
+            msg.textContent = 'A name and at least one image are needed.';
             return;
         }
         busy = true;
@@ -434,7 +561,7 @@
             await deleteDoc(doc(db, 'products', editing.docId));
             notice('Deleted.', 'ok');
             editing = null;
-            $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or create a new one.</p>';
+            $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or press "New product".</p>';
             await loadProducts();
         } catch (err) {
             notice(describeError(err), 'error');
@@ -442,10 +569,47 @@
         busy = false;
     }
 
+    // ------------------------------------------------------------ settings
+    const SETTING_FIELDS = ['vodafoneNumber', 'instapayNumber', 'whatsappNumber', 'storeName', 'storeNameAr',
+        'tagline', 'taglineAr', 'heroTitle', 'heroTitleAr', 'heroSubtitle', 'heroSubtitleAr', 'footerNote', 'footerNoteAr'];
+
+    async function loadSettings() {
+        try {
+            const snap = await getDoc(doc(db, 'settings', 'site'));
+            const data = snap.exists() ? (snap.data() || {}) : {};
+            SETTING_FIELDS.forEach((f) => { $('s-' + f).value = data[f] == null ? '' : data[f]; });
+        } catch (err) {
+            $('settings-msg').className = 'text-xs text-red-600';
+            $('settings-msg').textContent = describeError(err);
+        }
+    }
+
+    $('reload-settings').addEventListener('click', loadSettings);
+    $('save-settings').addEventListener('click', async () => {
+        const msg = $('settings-msg');
+        const payload = {};
+        SETTING_FIELDS.forEach((f) => {
+            const raw = $('s-' + f).value;
+            payload[f] = /Number$/.test(f) ? toPhoneText(raw) : raw.trim();
+        });
+        busy = true;
+        msg.className = 'text-xs text-cyan-600';
+        msg.textContent = 'Saving...';
+        try {
+            await setDoc(doc(db, 'settings', 'site'), payload, { merge: true });
+            msg.className = 'text-xs text-emerald-700';
+            msg.textContent = 'Saved. The shop uses these numbers and texts from the next page load.';
+        } catch (err) {
+            msg.className = 'text-xs text-red-600';
+            msg.textContent = describeError(err);
+        }
+        busy = false;
+    });
+
     // ---------------------------------------------------------------- seed
     $('seed').addEventListener('click', async () => {
         if (busy) return;
-        if (!confirm('Copy the catalogue built into the shop page into the database? Existing products with the same id are overwritten.')) return;
+        if (!confirm('Copy the catalogue built into the shop page into the database? Products with the same id are overwritten.')) return;
         busy = true;
         notice('Reading the built-in catalogue from the shop page...');
         try {
@@ -468,12 +632,13 @@
                     categoryAr: p.categoryAr || '',
                     description: p.description || '',
                     descriptionAr: p.descriptionAr || '',
-                    wifiPrice: Number(p.wifiPrice) || 0,
-                    zigbeePrice: Number(p.zigbeePrice) || 0,
+                    wifiPrice: toNumber(p.wifiPrice),
+                    zigbeePrice: toNumber(p.zigbeePrice),
                     oldPrice: null,
                     hasBoth: !!p.hasBoth,
                     badge: p.badge || '',
                     image: p.image || '',
+                    images: p.image ? [p.image] : [],
                     visible: true,
                     order: Number(p.id) || done + 1,
                     updatedAt: new Date().toISOString()
