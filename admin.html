@@ -472,7 +472,7 @@
             + field('category', 'Category', p.category, { type: 'select', options: CATEGORIES })
             + field('categoryAr', 'Category (Arabic)', p.categoryAr, { dir: 'rtl' })
             + field('wifiPrice', 'Price (EGP)', p.wifiPrice)
-            + field('oldPrice', 'Discount: old price to cross out (optional)', p.oldPrice)
+            + field('oldPrice', 'السعر قبل الخصم (اختياري) - Price before discount (optional, struck through)', p.oldPrice)
             + field('zigbeePrice', 'Zigbee price (only when a product has both versions)', p.zigbeePrice)
             + field('badge', 'Badge on the photo (e.g. ZIGBEE/WIFI)', p.badge)
             + '</div>'
@@ -541,6 +541,13 @@
         }
         const msg = $('save-msg');
         const payload = collect();
+        // A crossed-out price only makes sense above the live price.
+        const live = Number(payload.wifiPrice) || 0;
+        if (payload.oldPrice !== null && !(payload.oldPrice > live)) {
+            msg.className = 'mt-3 text-xs text-red-600';
+            msg.textContent = 'السعر قبل الخصم لازم يكون أعلى من سعر البيع (' + live.toLocaleString() + ' جنيه). امسح الخانة لو مفيش خصم.';
+            return;
+        }
         if (!payload.name || !payload.image) {
             msg.className = 'mt-3 text-xs text-red-600';
             msg.textContent = 'A name and at least one image are needed.';
