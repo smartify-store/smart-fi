@@ -453,6 +453,11 @@
                     <p id="whatsapp-hint" data-i18n="copyHint" class="text-center text-xs text-cyan-600 dark:text-cyan-400 mt-2 font-medium">Choose a payment method above to continue.</p>
                 </div>
             </div>
+
+            <div id="detail-suggest-wrap" class="mt-10 hidden">
+                <h2 id="detail-suggest-title" class="text-lg sm:text-xl font-bold text-cyan-950 dark:text-white mb-4">Suggested products</h2>
+                <div id="detail-suggest" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5"></div>
+            </div>
         </div>
     </section>
 
@@ -1834,6 +1839,7 @@ let products = [
             }
 
             updateDetailWishlistButton();
+            renderSuggestedProducts(product);
 
             document.getElementById('shop-main').classList.add('hidden');
             document.getElementById('site-footer').classList.add('hidden');
@@ -1841,6 +1847,37 @@ let products = [
 
             history.pushState({ page: 'details', productId: productId }, '', `#product-${productId}`);
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Smaller cards of the same category under the product, opening their own page.
+        function renderSuggestedProducts(product) {
+            const wrap = document.getElementById('detail-suggest-wrap');
+            const grid = document.getElementById('detail-suggest');
+            if (!wrap || !grid) return;
+            const same = products.filter((p) => p.id !== product.id && p.category === product.category);
+            const others = products.filter((p) => p.id !== product.id && p.category !== product.category);
+            const picks = same.concat(others).slice(0, 4);
+            if (!picks.length) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
+            const title = document.getElementById('detail-suggest-title');
+            if (title) title.textContent = currentLang === 'ar' ? 'منتجات مقترحة' : 'Suggested products';
+            grid.innerHTML = picks.map((p) => {
+                const name = currentLang === 'ar' ? (p.nameAr || p.name) : p.name;
+                const live = Number(p.wifiPrice) || 0;
+                const was = (p.oldPrice && Number(p.oldPrice) > live) ? Number(p.oldPrice) : 0;
+                return `<button type="button" onclick="openProductDetails('${p.id}')" class="group text-start bg-white dark:bg-cyan-900 rounded-2xl border border-cyan-200 dark:border-cyan-800 shadow-sm hover:shadow-md transition-shadow overflow-hidden">
+                    <div class="bg-white dark:bg-cyan-800 h-28 sm:h-36 flex items-center justify-center p-3">
+                        <img src="${p.image}" alt="${name}" loading="lazy" decoding="async" class="w-full h-full object-contain">
+                    </div>
+                    <div class="p-3">
+                        <div class="text-xs sm:text-sm font-bold text-cyan-950 dark:text-white line-clamp-2 min-h-[2.4em]">${name}</div>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span class="text-sm font-extrabold text-cyan-950 dark:text-white">${live.toLocaleString()} EGP</span>
+                            ${was ? `<span class="text-[11px] text-cyan-500 dark:text-cyan-400 line-through">${was.toLocaleString()} EGP</span>` : ''}
+                        </div>
+                    </div>
+                </button>`;
+            }).join('');
+            wrap.classList.remove('hidden');
         }
 
         function selectVariant(type) {
