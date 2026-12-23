@@ -140,8 +140,8 @@
                     </svg>
                 </div>
                 <div class="min-w-0">
-                    <span class="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap">SMART<span class="text-cyan-300">FI</span></span>
-                    <span data-i18n="storeSubtitle" class="hidden sm:block text-xs text-cyan-200 font-medium whitespace-nowrap">ECOMMERCE STORE</span>
+                    <span id="brand-name" class="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap">SMART<span class="text-cyan-300">FI</span></span>
+                    <span id="store-subtitle" data-i18n="storeSubtitle" class="hidden sm:block text-xs text-cyan-200 font-medium whitespace-nowrap">ECOMMERCE STORE</span>
                 </div>
             </div>
 
@@ -164,6 +164,9 @@
                     <i class="fa-regular fa-heart text-lg"></i>
                     <span id="wishlist-badge" class="absolute top-1 right-1 bg-white text-cyan-900 rounded-full text-xs w-4 h-4 flex items-center justify-center font-bold">0</span>
                 </button>
+                <a id="admin-link" href="/admin.html" class="hidden text-cyan-100 hover:text-white transition-colors p-2 rounded-full hover:bg-cyan-800 dark:hover:bg-cyan-900" title="Edit the shop" aria-label="Edit the shop">
+                    <i class="fa-solid fa-sliders"></i>
+                </a>
                 <button onclick="toggleCartDrawer()" class="text-cyan-100 hover:text-white transition-colors p-2 rounded-full hover:bg-cyan-800 dark:hover:bg-cyan-900 relative" title="Cart" aria-label="Open cart">
                     <i class="fa-solid fa-cart-shopping text-lg"></i>
                     <span id="cart-badge" class="absolute top-1 right-1 bg-white text-cyan-900 rounded-full text-xs w-4 h-4 flex items-center justify-center font-bold">0</span>
@@ -210,6 +213,8 @@
                             flex items-center justify-center p-6 sm:p-12">
                     <img id="detail-product-image" src="" alt=""
                          class="w-full h-[320px] sm:h-[500px] object-contain">
+                    <div id="detail-product-thumbs"
+                         class="absolute bottom-2 start-2 end-2 flex gap-2 overflow-x-auto pb-1"></div>
 
                     <button id="detail-wishlist-button" onclick="toggleDetailWishlist()"
                             class="absolute top-5 right-5 sm:top-6 sm:right-6 rtl:right-auto rtl:left-5 sm:rtl:left-6 w-12 h-12
@@ -392,8 +397,8 @@
                         </div>
                         <div class="flex items-center gap-2 w-full sm:w-auto">
                             <div class="flex items-center bg-white dark:bg-cyan-900 border border-cyan-200 dark:border-cyan-700 rounded-lg p-1.5 flex-1 sm:flex-none justify-between">
-                                <span class="font-mono font-bold text-sm text-cyan-950 dark:text-white px-2">01020225981</span>
-                                <button type="button" onclick="event.stopPropagation(); copyNumber('01020225981', 'Vodafone Cash')"
+                                <span id="vodafone-number" class="font-mono font-bold text-sm text-cyan-950 dark:text-white px-2">01020225981</span>
+                                <button type="button" onclick="event.stopPropagation(); copyNumberFor('vodafone-number', 'Vodafone Cash')"
                                         class="bg-cyan-100 dark:bg-cyan-800 hover:bg-cyan-200 dark:hover:bg-cyan-700 text-cyan-900 dark:text-white px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-colors"
                                         aria-label="Copy the Vodafone Cash number">
                                     <i class="fa-regular fa-copy"></i>
@@ -419,8 +424,8 @@
                         </div>
                         <div class="flex items-center gap-2 w-full sm:w-auto">
                             <div class="flex items-center bg-white dark:bg-cyan-900 border border-cyan-200 dark:border-cyan-700 rounded-lg p-1.5 flex-1 sm:flex-none justify-between">
-                                <span class="font-mono font-bold text-sm text-cyan-950 dark:text-white px-2">01020225981</span>
-                                <button type="button" onclick="event.stopPropagation(); copyNumber('01020225981', 'InstaPay')"
+                                <span id="instapay-number" class="font-mono font-bold text-sm text-cyan-950 dark:text-white px-2">01020225981</span>
+                                <button type="button" onclick="event.stopPropagation(); copyNumberFor('instapay-number', 'InstaPay')"
                                         class="bg-cyan-100 dark:bg-cyan-800 hover:bg-cyan-200 dark:hover:bg-cyan-700 text-cyan-900 dark:text-white px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-colors"
                                         aria-label="Copy the InstaPay number">
                                     <i class="fa-regular fa-copy"></i>
@@ -447,8 +452,8 @@
     <main id="shop-main" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
-                <h1 data-i18n="mainHeading" class="text-2xl sm:text-3xl font-bold text-cyan-950 dark:text-white tracking-tight">Smart Home Collection</h1>
-                <p data-i18n="mainSubheading" class="text-sm text-cyan-800 dark:text-cyan-300 mt-1">Explore our wide range of intelligent connected devices for your modern home.</p>
+                <h1 id="hero-title" data-i18n="mainHeading" class="text-2xl sm:text-3xl font-bold text-cyan-950 dark:text-white tracking-tight">Smart Home Collection</h1>
+                <p id="hero-subtitle" data-i18n="mainSubheading" class="text-sm text-cyan-800 dark:text-cyan-300 mt-1">Explore our wide range of intelligent connected devices for your modern home.</p>
             </div>
             <div class="mt-4 md:mt-0 flex flex-wrap items-center gap-3">
                 <span id="product-count" class="text-sm text-cyan-900 dark:text-cyan-200 bg-white dark:bg-cyan-900 px-3 py-1.5 rounded-lg border border-cyan-200 dark:border-cyan-800 shadow-sm">Showing products</span>
@@ -561,7 +566,7 @@
                         </div>
                         <span class="text-xl font-bold tracking-tight text-white">SMART<span class="text-cyan-300">FI</span></span>
                     </div>
-                    <p data-i18n="footerDesc" class="text-xs text-cyan-300 leading-relaxed">
+                    <p id="footer-note" data-i18n="footerDesc" class="text-xs text-cyan-300 leading-relaxed">
                         Transforming living spaces with state-of-the-art automation, security, and smart voice assistants designed for maximum convenience and energy efficiency.
                     </p>
                     <div class="flex space-x-4 rtl:space-x-reverse text-cyan-300 pt-2">
@@ -915,7 +920,7 @@
                 searchPlaceholder: "اكتب للبحث عن الأجهزة الذكية..."
             }
         };
-const products = [
+let products = [
     {
         id: 1,
         name: "Switch 1 gang",
@@ -1482,6 +1487,63 @@ const products = [
         let currentFilteredProducts = [];
         let revealObserver = null;
 
+        // ---- Site settings -------------------------------------------------
+        // The shop owner edits these in admin.html; they live in the Firestore
+        // document settings/site. Anything missing keeps the hard-coded value.
+        window.SITE_SETTINGS = null;
+
+        // Turns "١٢٬٥٠٠ جنيه" or "12,500 EGP" into 12500.
+        function toNumber(value) {
+            if (typeof value === 'number') return isFinite(value) ? value : 0;
+            if (value === null || value === undefined) return 0;
+            const digits = '٠١٢٣٤٥٦٧٨٩';
+            const digitsFa = '۰۱۲۳۴۵۶۷۸۹';
+            let text = String(value).trim();
+            text = text.replace(/[٠-٩]/g, (d) => digits.indexOf(d))
+                       .replace(/[۰-۹]/g, (d) => digitsFa.indexOf(d))
+                       .replace(/٫/g, '.')
+                       .replace(/[\u066C,\s]/g, '')
+                       .replace(/[^0-9.]/g, '');
+            const n = parseFloat(text);
+            return isFinite(n) ? n : 0;
+        }
+
+        // A phone number as typed: Arabic digits become Latin, spaces and
+        // dashes go, and a leading 0 becomes the country code for wa.me.
+        function toDialNumber(value, forWhatsApp) {
+            const digits = '٠١٢٣٤٥٦٧٨٩';
+            let text = String(value == null ? '' : value).trim();
+            text = text.replace(/[٠-٩]/g, (d) => digits.indexOf(d)).replace(/[^0-9+]/g, '');
+            if (!forWhatsApp) return text.replace(/\+/g, '');
+            let d = text.replace(/\+/g, '');
+            if (d.startsWith('00')) d = d.slice(2);
+            if (d.startsWith('0')) d = '20' + d.slice(1);
+            return d;
+        }
+
+        window.copyNumberFor = function (elementId, methodName) {
+            const el = document.getElementById(elementId);
+            copyNumber(el ? el.textContent.trim() : '', methodName);
+        };
+
+        window.applySiteSettings = function () {
+            const s = window.SITE_SETTINGS;
+            if (!s) return;
+            const ar = currentLang === 'ar';
+            const pick = (en, arValue) => (ar ? (arValue || en) : (en || arValue));
+            const put = (id, value) => {
+                const el = document.getElementById(id);
+                if (el && value) el.textContent = value;
+            };
+            put('brand-name', pick(s.storeName, s.storeNameAr));
+            put('store-subtitle', pick(s.tagline, s.taglineAr));
+            put('hero-title', pick(s.heroTitle, s.heroTitleAr));
+            put('hero-subtitle', pick(s.heroSubtitle, s.heroSubtitleAr));
+            put('footer-note', pick(s.footerNote, s.footerNoteAr));
+            put('vodafone-number', s.vodafoneNumber);
+            put('instapay-number', s.instapayNumber);
+        };
+
         function updateLanguageUI() {
             const html = document.documentElement;
             html.setAttribute('lang', currentLang);
@@ -1499,6 +1561,8 @@ const products = [
             // The pass above resets the header button to "Login / Sign Up".
             // Put the signed-in greeting back so a logged-in customer never
             // looks logged out after a reload or a language switch.
+            window.applySiteSettings();
+
             const authLabel = document.getElementById('auth-btn-label');
             if (authLabel) {
                 const signedIn = window.currentAuthUser;
@@ -1644,6 +1708,7 @@ const products = [
                         <div class="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-cyan-100 dark:border-cyan-800 flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <span class="text-sm sm:text-base font-bold text-cyan-950 dark:text-white">${priceFormatted}</span>
+                                ${(product.oldPrice && Number(product.oldPrice) > displayPrice) ? `<span class="block text-[11px] text-cyan-500 dark:text-cyan-400 line-through">${Number(product.oldPrice).toLocaleString()} EGP</span>` : ''}
                             </div>
                             <button onclick="openProductDetails(${product.id})" class="bg-cyan-950 hover:bg-cyan-900 dark:bg-cyan-800 dark:hover:bg-cyan-700 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl transition-colors shadow-sm flex items-center space-x-1.5 rtl:space-x-reverse">
                                 <i class="fa-solid fa-eye"></i>
@@ -1687,6 +1752,25 @@ const products = [
 
             document.getElementById('detail-product-image').src = product.image;
             document.getElementById('detail-product-image').alt = title;
+            const thumbs = document.getElementById('detail-product-thumbs');
+            if (thumbs) {
+                const gallery = (product.images && product.images.length) ? product.images : [product.image];
+                thumbs.innerHTML = gallery.length > 1 ? gallery.map((src, i) =>
+                    `<button type="button" data-thumb="${i}" aria-label="Show image ${i + 1}"
+                             class="w-14 h-14 shrink-0 rounded-lg border ${i === 0 ? 'border-cyan-600' : 'border-cyan-200'} bg-white p-1">
+                        <img src="${src}" alt="" class="w-full h-full object-contain">
+                     </button>`).join('') : '';
+                thumbs.querySelectorAll('[data-thumb]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const src = gallery[Number(btn.getAttribute('data-thumb'))];
+                        document.getElementById('detail-product-image').src = src;
+                        thumbs.querySelectorAll('[data-thumb]').forEach((b) => {
+                            b.className = b.className.replace('border-cyan-600', 'border-cyan-200');
+                        });
+                        btn.className = btn.className.replace('border-cyan-200', 'border-cyan-600');
+                    });
+                });
+            }
             document.getElementById('detail-product-category').textContent = cat;
             document.getElementById('detail-product-name').textContent = title;
             document.getElementById('detail-product-description').textContent = desc;
@@ -1700,7 +1784,8 @@ const products = [
             } else {
                 variantContainer.classList.add('hidden');
                 document.getElementById('detail-product-price').textContent = `${product.wifiPrice.toLocaleString()} EGP`;
-                document.getElementById('detail-product-original-price').textContent = '';
+                document.getElementById('detail-product-original-price').textContent =
+                    (product.oldPrice && Number(product.oldPrice) > product.wifiPrice) ? `${Number(product.oldPrice).toLocaleString()} EGP` : '';
             }
 
             updateDetailWishlistButton();
@@ -1730,7 +1815,8 @@ const products = [
                 zigbeeRadio.classList.add('hidden');
 
                 document.getElementById('detail-product-price').textContent = `${product.wifiPrice.toLocaleString()} EGP`;
-                document.getElementById('detail-product-original-price').textContent = '';
+                document.getElementById('detail-product-original-price').textContent =
+                    (product.oldPrice && Number(product.oldPrice) > product.wifiPrice) ? `${Number(product.oldPrice).toLocaleString()} EGP` : '';
             } else {
                 zigbeeCard.className = "p-5 rounded-2xl border-2 border-emerald-600 bg-emerald-50/50 dark:bg-emerald-900/40 cursor-pointer transition-all flex items-center justify-between min-h-[76px] shadow-sm";
                 wifiCard.className = "p-5 rounded-2xl border-2 border-cyan-200 dark:border-cyan-700 bg-cyan-50/50 dark:bg-cyan-800/40 cursor-pointer hover:border-cyan-500 transition-all flex items-center justify-between min-h-[76px]";
@@ -1738,7 +1824,8 @@ const products = [
                 wifiRadio.classList.add('hidden');
 
                 document.getElementById('detail-product-price').textContent = `${product.zigbeePrice.toLocaleString()} EGP`;
-                document.getElementById('detail-product-original-price').textContent = '';
+                document.getElementById('detail-product-original-price').textContent =
+                    (product.oldPrice && Number(product.oldPrice) > product.zigbeePrice) ? `${Number(product.oldPrice).toLocaleString()} EGP` : '';
             }
         }
 
@@ -2391,7 +2478,7 @@ const products = [
             getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
             signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
         } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, addDoc, collection, serverTimestamp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, addDoc, getDocs, collection, serverTimestamp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAH2u0B-34QIoLd_cz5E7eTlu-wI_ue8IQ",
@@ -2662,7 +2749,9 @@ const products = [
             const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
             const message = `[برجاء ارفاق صورة التحويل]\n\nرقم الاوردر : ${orderId}\nالاسم : ${customerName}\nرقم الهاتف : ${address.phone}\nالموقع : ${address.location}\nرقم العمارة : ${address.building}\nرقم الشقة : ${address.apartment}\nعلامة مميزة : ${address.landmark || 'لا يوجد'}\nتم الدفع بواسطة : ${selectedPaymentMethod}\nالمنتجات:\n${productsListText}\nاجمالي المبلغ : ${totalAmount.toLocaleString()} EGP`;
-            const whatsappUrl = `https://wa.me/201020225981?text=${encodeURIComponent(message)}`;
+            const settings = window.SITE_SETTINGS || {};
+            const waNumber = toDialNumber(settings.whatsappNumber, true) || '201020225981';
+            const whatsappUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 
             // Open WhatsApp straight away so the browser cannot treat it as a blocked pop-up.
             const waWindow = window.open(whatsappUrl, '_blank');
@@ -2730,6 +2819,90 @@ const products = [
 
         onAuthStateChanged(auth, (user) => {
             updateHeader(user);
+        });
+
+        // ---- Catalogue and settings from Firestore -------------------------
+        // Both are edited in admin.html. The values baked into this page stay as
+        // the fallback: if the read fails, is blocked or comes back empty, the
+        // shop renders exactly as it does today.
+        const ADMIN_EMAILS = ['abdelrahmanwael5101@gmail.com'];
+
+        function productFromDoc(docId, v) {
+            const images = Array.isArray(v.images) && v.images.length
+                ? v.images.filter(Boolean)
+                : (v.image ? [v.image] : []);
+            const wifi = toNumber(v.wifiPrice);
+            const zig = toNumber(v.zigbeePrice);
+            return {
+                id: v.id !== undefined && v.id !== null ? v.id : docId,
+                name: v.name || '',
+                nameAr: v.nameAr || v.name || '',
+                category: v.category || '',
+                categoryAr: v.categoryAr || v.category || '',
+                description: v.description || '',
+                descriptionAr: v.descriptionAr || v.description || '',
+                wifiPrice: wifi,
+                zigbeePrice: zig || wifi,
+                hasBoth: !!v.hasBoth,
+                badge: v.badge || '',
+                image: images[0] || '',
+                images: images,
+                oldPrice: toNumber(v.oldPrice) || null,
+                order: toNumber(v.order)
+            };
+        }
+
+        async function loadProductsFromFirestore() {
+            try {
+                const snap = await getDocs(collection(db, 'products'));
+                if (snap.empty) return false;
+                const list = [];
+                snap.forEach((d) => {
+                    const v = d.data() || {};
+                    if (v.visible === false) return;
+                    list.push(productFromDoc(d.id, v));
+                });
+                const usable = list.filter((p) => p.name && p.image);
+                if (!usable.length) return false;
+                usable.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
+                products = usable;
+                return true;
+            } catch (err) {
+                console.error('Catalogue read failed, using the built-in list:', err);
+                return false;
+            }
+        }
+
+        async function loadSettingsFromFirestore() {
+            try {
+                const snap = await getDoc(doc(db, 'settings', 'site'));
+                if (!snap.exists()) return false;
+                window.SITE_SETTINGS = snap.data() || null;
+                if (typeof applySiteSettings === 'function') applySiteSettings();
+                return true;
+            } catch (err) {
+                console.error('Settings read failed, using the built-in values:', err);
+                return false;
+            }
+        }
+
+        loadSettingsFromFirestore();
+        loadProductsFromFirestore().then((loaded) => {
+            if (!loaded) return;
+            try {
+                if (typeof applyFilters === 'function') applyFilters();
+                if (typeof currentDetailProductId !== 'undefined' && currentDetailProductId) {
+                    openProductDetails(currentDetailProductId);
+                }
+            } catch (err) { console.error(err); }
+        });
+
+        // The control page link shows up only for the shop owner.
+        onAuthStateChanged(auth, (user) => {
+            const link = document.getElementById('admin-link');
+            if (!link) return;
+            const email = (user && user.email || '').toLowerCase();
+            link.classList.toggle('hidden', !ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(email));
         });
     </script>
 </body>
