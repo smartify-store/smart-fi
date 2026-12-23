@@ -1738,7 +1738,7 @@ let products = [
 
                 card.innerHTML = `
                     <div class="relative overflow-hidden bg-white dark:bg-cyan-800 aspect-square p-2 sm:p-4 flex items-center justify-center">
-                        <img src="${product.image}" alt="${title}" width="600" height="600" loading="lazy" decoding="async" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" onerror="this.src='vendor/placehold.co/400x300/0891b2/ffffff__q_9efe4308e7.svg'">
+                        <img src="${product.image}" data-big="${product.image}" alt="${title}" width="600" height="600" loading="lazy" decoding="async" class="w-full h-full object-contain cursor-zoom-in group-hover:scale-105 transition-transform duration-500" onerror="this.src='vendor/placehold.co/400x300/0891b2/ffffff__q_9efe4308e7.svg'">
                         <span class="absolute top-2 left-2 rtl:left-auto rtl:right-2 sm:top-3 sm:left-3 sm:rtl:right-3 ${badgeColor} text-[9px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md shadow-md uppercase tracking-wider">${product.badge}</span>
                         <button onclick="toggleWishlist(${product.id})" aria-label="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}" class="absolute top-2 right-2 rtl:right-auto rtl:left-2 sm:top-3 sm:right-3 sm:rtl:left-3 w-8 h-8 sm:w-9 sm:h-9 bg-white/80 dark:bg-cyan-900/80 backdrop-blur-sm rounded-full flex items-center justify-center text-cyan-950 dark:text-cyan-300 hover:text-cyan-600 transition-colors shadow-sm">
                             <i class="${isFavorite ? 'fa-solid text-cyan-600' : 'fa-regular'} fa-heart"></i>
@@ -1795,7 +1795,10 @@ let products = [
             const desc = currentLang === 'ar' ? (product.descriptionAr || product.description) : product.description;
             const cat = currentLang === 'ar' ? (product.categoryAr || product.category) : product.category;
 
-            document.getElementById('detail-product-image').src = product.image;
+            const detailImg = document.getElementById('detail-product-image');
+            detailImg.src = product.image;
+            detailImg.dataset.big = product.image;
+            detailImg.classList.add('cursor-zoom-in');
             document.getElementById('detail-product-image').alt = title;
             const thumbs = document.getElementById('detail-product-thumbs');
             if (thumbs) {
@@ -2974,6 +2977,51 @@ let products = [
             showOrderSheet(orderId);
         };
 
+        // ---- full-size product image viewer ---------------------------------
+        // A tap on a product photo opens the stored image at full size, uncropped,
+        // over a clean backdrop. Cards keep their layout: this sits on top.
+        window.openImageViewer = function (src, alt) {
+            const box = document.getElementById('img-viewer');
+            const img = document.getElementById('img-viewer-img');
+            if (!box || !img || !src) return;
+            img.src = src;
+            img.alt = alt || '';
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeImageViewer = function () {
+            const box = document.getElementById('img-viewer');
+            const img = document.getElementById('img-viewer-img');
+            if (!box) return;
+            box.classList.add('hidden');
+            box.classList.remove('flex');
+            document.body.style.overflow = '';
+            if (img) setTimeout(() => { if (box.classList.contains('hidden')) img.src = ''; }, 250);
+        };
+
+        document.addEventListener('click', (event) => {
+            const img = event.target.closest && event.target.closest('img[data-big]');
+            if (img) {
+                event.preventDefault();
+                event.stopPropagation();
+                window.openImageViewer(img.dataset.big || img.src, img.alt || '');
+                return;
+            }
+            const box = document.getElementById('img-viewer');
+            if (box && !box.classList.contains('hidden')) {
+                if (event.target === box || event.target.id === 'img-viewer-close') {
+                    event.preventDefault();
+                    window.closeImageViewer();
+                }
+            }
+        }, true);
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') window.closeImageViewer();
+        });
+
         const originalToggle = window.openAuthModal;
         window.openAuthModal = function () {
             originalToggle();
@@ -3091,5 +3139,11 @@ let products = [
             link.classList.toggle('hidden', !ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(email));
         });
     </script>
+    <!-- full-size product image viewer: tap any product photo -->
+    <div id="img-viewer" class="fixed inset-0 z-[70] hidden items-center justify-center bg-cyan-950/95 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Product image">
+        <button id="img-viewer-close" type="button" aria-label="Close"
+                class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white text-cyan-950 text-2xl leading-none shadow-lg">×</button>
+        <img id="img-viewer-img" alt="" class="max-w-full max-h-full w-auto h-auto object-contain bg-white rounded-2xl shadow-2xl">
+    </div>
 </body>
 </html>
