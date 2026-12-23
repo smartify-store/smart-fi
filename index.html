@@ -1171,7 +1171,7 @@ html.dark .was{color:#9fb9be}
       if (m && m.classList.contains('on')) return;
       showIdx = (showIdx + 1) % PRODUCTS.length;
       paintShowcase();
-    }, 500);
+    }, 3000);
   }
   function stopShowcase(){ if (showTimer){ clearInterval(showTimer); showTimer = null; } }
   if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', function(e){ if (e.matches) stopShowcase(); else startShowcase(); });
