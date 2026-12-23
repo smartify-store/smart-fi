@@ -1981,7 +1981,8 @@ let products = [
 
             // An account is required: an order the owner cannot see in the database
             // is worse than no order, so ask for the sign-in before the form.
-            if (!(auth.currentUser || window.currentAuthUser)) {
+            const signedInUser = (typeof window.__getAuthUser === 'function' ? window.__getAuthUser() : null) || window.currentAuthUser;
+            if (!signedInUser) {
                 pendingCheckout = true;
                 saveCheckoutDraft();
                 toggleCartDrawer();
@@ -2571,6 +2572,9 @@ let products = [
         };
 
         const app = initializeApp(firebaseConfig);
+        // The checkout gate lives in the page script above, which cannot see this
+        // module's auth handle, so publish a tiny reader for it.
+        window.__getAuthUser = () => auth.currentUser;
         try { getAnalytics(app); } catch (e) { /* analytics is optional */ }
         const auth = getAuth(app);
         const db = getFirestore(app);
