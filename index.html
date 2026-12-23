@@ -306,7 +306,7 @@
         </div>
                 <div id="detail-suggest-wrap" class="mt-10 hidden">
                 <h2 id="detail-suggest-title" class="text-lg sm:text-xl font-bold text-cyan-950 dark:text-white mb-4">Suggested products</h2>
-                <div id="detail-suggest" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5"></div>
+                <div id="detail-suggest" class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"></div>
             </div>
         </div>
     </section>
@@ -1800,7 +1800,7 @@ let products = [
         }
 
         function openProductDetails(productId) {
-            const product = products.find(p => p.id === productId);
+            const product = products.find(p => String(p.id) === String(productId));
             if (!product) return;
 
             currentDetailProductId = productId;
@@ -1859,33 +1859,48 @@ let products = [
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Smaller cards of the same category under the product, opening their own page.
+        // Same cards as the shop grid, in their own row under the product page.
         function renderSuggestedProducts(product) {
             const wrap = document.getElementById('detail-suggest-wrap');
             const grid = document.getElementById('detail-suggest');
             if (!wrap || !grid) return;
-            const same = products.filter((p) => p.id !== product.id && p.category === product.category);
-            const others = products.filter((p) => p.id !== product.id && p.category !== product.category);
-            const picks = same.concat(others).slice(0, 4);
+            const same = products.filter((p) => String(p.id) !== String(product.id) && p.category === product.category);
+            const others = products.filter((p) => String(p.id) !== String(product.id) && p.category !== product.category);
+            const picks = same.concat(others).slice(0, 8);
             if (!picks.length) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
             const title = document.getElementById('detail-suggest-title');
             if (title) title.textContent = currentLang === 'ar' ? 'منتجات مقترحة' : 'Suggested products';
-            grid.innerHTML = picks.map((p) => {
+            const t = i18n[currentLang];
+            grid.innerHTML = picks.map((p, idx) => {
                 const name = currentLang === 'ar' ? (p.nameAr || p.name) : p.name;
+                const desc = currentLang === 'ar' ? (p.descriptionAr || p.description) : p.description;
+                const cat = currentLang === 'ar' ? (p.categoryAr || p.category) : p.category;
                 const live = Number(p.wifiPrice) || 0;
                 const was = (p.oldPrice && Number(p.oldPrice) > live) ? Number(p.oldPrice) : 0;
-                return `<button type="button" onclick="openProductDetails('${p.id}')" class="group text-start bg-white dark:bg-cyan-900 rounded-2xl border border-cyan-200 dark:border-cyan-800 shadow-sm hover:shadow-md transition-shadow overflow-hidden">
-                    <div class="bg-white dark:bg-cyan-800 h-28 sm:h-36 flex items-center justify-center p-3">
-                        <img src="${p.image}" alt="${name}" loading="lazy" decoding="async" class="w-full h-full object-contain">
+                const vis = idx >= 4 ? 'hidden lg:flex' : 'flex';
+                return `<div class="reveal-card bg-white dark:bg-cyan-900 rounded-2xl border border-cyan-200 dark:border-cyan-800 shadow-sm hover:shadow-xl transition-all duration-300 ${vis} flex-col overflow-hidden group" style="cursor:pointer" onclick="if(!event.target.closest('button'))openProductDetails('${p.id}')">
+                    <div class="relative overflow-hidden bg-white dark:bg-cyan-800 aspect-square p-2 sm:p-4 flex items-center justify-center">
+                        <img src="${p.image}" alt="${name}" width="600" height="600" loading="lazy" decoding="async" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
+                        <span class="absolute top-2 left-2 rtl:left-auto rtl:right-2 sm:top-3 sm:left-3 sm:rtl:right-3 bg-white text-cyan-950 border border-cyan-200 text-[9px] sm:text-xs font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md shadow-md uppercase tracking-wider">${p.badge || ''}</span>
                     </div>
-                    <div class="p-3">
-                        <div class="text-xs sm:text-sm font-bold text-cyan-950 dark:text-white line-clamp-2 min-h-[2.4em]">${name}</div>
-                        <div class="mt-1 flex items-baseline gap-2">
-                            <span class="text-sm font-extrabold text-cyan-950 dark:text-white">${live.toLocaleString()} EGP</span>
-                            ${was ? `<span class="text-[11px] text-cyan-500 dark:text-cyan-400 line-through">${was.toLocaleString()} EGP</span>` : ''}
+                    <div class="p-3 sm:p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="text-[10px] sm:text-xs text-cyan-600 dark:text-cyan-400 font-semibold uppercase tracking-wider">${cat}</span>
+                            <h3 class="font-bold text-sm sm:text-base text-cyan-950 dark:text-white mt-1 group-hover:text-cyan-600 transition-colors line-clamp-2">${name}</h3>
+                            <p class="desc-clamp text-xs text-cyan-800 dark:text-cyan-300 mt-1 leading-relaxed">${desc}</p>
+                        </div>
+                        <div class="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-cyan-100 dark:border-cyan-800 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-sm sm:text-base font-bold text-cyan-950 dark:text-white">${live.toLocaleString()} EGP</span>
+                                ${was ? `<span class="block text-[11px] text-cyan-500 dark:text-cyan-400 line-through">${was.toLocaleString()} EGP</span>` : ''}
+                            </div>
+                            <button onclick="openProductDetails('${p.id}')" class="bg-cyan-950 hover:bg-cyan-900 dark:bg-cyan-800 dark:hover:bg-cyan-700 text-white text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl transition-colors shadow-sm flex items-center space-x-1.5 rtl:space-x-reverse">
+                                <i class="fa-solid fa-eye"></i>
+                                <span>${t.viewOptions}</span>
+                            </button>
                         </div>
                     </div>
-                </button>`;
+                </div>`;
             }).join('');
             wrap.classList.remove('hidden');
         }
