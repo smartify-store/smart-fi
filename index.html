@@ -1480,6 +1480,38 @@ let products = [
             if (Array.isArray(savedCart)) cart = savedCart;
             if (Array.isArray(savedWish)) wishlist = savedWish;
         } catch (e) { cart = []; wishlist = []; }
+
+        // A saved cart can hold entries that no longer match a product, or that were
+        // written by an older version of the page. Those used to render as an
+        // "undefined" line and were copied into the order. Keep only real products
+        // and fill in the fields the order needs.
+        function sanitiseCart() {
+            if (!Array.isArray(cart)) { cart = []; return; }
+            const merged = new Map();
+            cart.forEach((item) => {
+                if (!item) return;
+                const product = products.find((p) => String(p.id) === String(item.id));
+                if (!product) return;
+                const variant = (item.selectedVariant === 'Zigbee' || item.conn === 'zigbee') ? 'Zigbee' : 'WiFi';
+                const price = Number(variant === 'Zigbee' ? product.zigbeePrice : product.wifiPrice) || 0;
+                const title = currentLang === 'ar' ? (product.nameAr || product.name) : product.name;
+                const cartKey = product.id + '-' + variant;
+                const qty = Math.max(1, Math.floor(Number(item.quantity || item.qty) || 1));
+                const prev = merged.get(cartKey);
+                if (prev) { prev.quantity += qty; return; }
+                merged.set(cartKey, {
+                    id: product.id,
+                    image: item.image || product.image,
+                    cartKey: cartKey,
+                    selectedVariant: variant,
+                    price: price,
+                    quantity: qty,
+                    name: title + ' (' + variant + ')'
+                });
+            });
+            cart = Array.from(merged.values());
+        }
+        sanitiseCart();
         let currentDetailProductId = null;
         let selectedVariantType = 'wifi';
         let selectedPaymentMethod = null;
@@ -2926,6 +2958,8 @@ let products = [
                 if (!usable.length) return false;
                 usable.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
                 products = usable;
+                sanitiseCart();
+                updateCartUI();
                 return true;
             } catch (err) {
                 console.error('Catalogue read failed, using the built-in list:', err);
