@@ -846,7 +846,6 @@ html.dark .was{color:#9fb9be}
       </div>
       <p class="donetxt" id="doneOrder">—</p>
       <a class="btn primary" id="doneWa" href="#" target="_blank" rel="noopener" style="width:100%" data-i18n="openWhatsapp">افتح واتساب</a>
-      <button class="btn ghost" id="doneClose" type="button" style="width:100%;margin-top:10px" data-i18n="doneBtn">تمام</button>
     </div>
   </div>
 </div>
@@ -1547,9 +1546,6 @@ html.dark .was{color:#9fb9be}
     $('#cForm').hidden = true;
     $('#cDone').hidden = false;
   }
-  $('#doneClose').addEventListener('click', function(){
-    $('#cForm').hidden = false; $('#cDone').hidden = true; closeCheckout();
-  });
 
   $('#submitOrder').addEventListener('click', async function(){
     if (state.busy) return;
