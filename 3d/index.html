@@ -1802,6 +1802,8 @@ html.dark .was{color:#9fb9be}
       zigbeePrice: both ? zig : wifi,
       hasBoth: both,
       badge: v.badge || '',
+      /* the pre-discount price comes from the product document's oldPrice */
+      oldPrice: num(v.oldPrice || v.compareAtPrice || 0),
       image: absImg(v.image || v.imageUrl || v.img || '')
     };
   }
