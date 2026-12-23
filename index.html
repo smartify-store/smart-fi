@@ -840,6 +840,7 @@
                 close: "Close",
                 emptyCart: "Your shopping cart is empty.",
                 orderNotSaved: "Your order was not saved, so nothing was sent. Your cart is still here - please try again.",
+                signInToCheckout: "Sign in to finish your order. Your cart stays right here.",
                 remove: "Remove",
                 each: "each",
                 signInFirst: "Please sign in to continue.",
@@ -914,6 +915,7 @@
                 close: "إغلاق",
                 emptyCart: "سلة الشراء فاضية.",
                 orderNotSaved: "الاوردر ماتحفظش، فمفيش حاجة اتبعتت. السلة زي ما هي - جرب تاني.",
+                signInToCheckout: "سجل دخولك الأول عشان تكمل الطلب. السلة زي ما هي.",
                 remove: "حذف",
                 each: "للوحدة",
                 signInFirst: "سجّل الدخول الأول.",
@@ -1930,16 +1932,60 @@ let products = [
             toggleCartDrawer();
         }
 
+        // Set when a signed-out customer asks to check out. The rules only accept an
+        // order from a signed-in customer, so the account comes first and we bring
+        // them straight back here afterwards with the cart and anything typed.
+        let pendingCheckout = false;
+        const CHECKOUT_DRAFT_KEY = 'smartfi_checkout_draft';
+
+        function saveCheckoutDraft() {
+            try {
+                const v = (id) => { const el = document.getElementById(id); return el ? (el.value || '') : ''; };
+                sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({
+                    phone: v('co-phone'),
+                    location: v('co-location'),
+                    building: v('co-building'),
+                    apartment: v('co-apartment'),
+                    landmark: v('co-landmark'),
+                    payment: selectedPaymentMethod || ''
+                }));
+            } catch (e) {}
+        }
+
+        function restoreCheckoutDraft() {
+            try {
+                const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                const put = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (el && value) el.value = value;
+                };
+                put('co-phone', d.phone);
+                put('co-location', d.location);
+                put('co-building', d.building);
+                put('co-apartment', d.apartment);
+                put('co-landmark', d.landmark);
+                if (d.payment) {
+                    selectedPaymentMethod = d.payment;
+                    updateWhatsAppButtonState();
+                }
+            } catch (e) {}
+        }
+
         function proceedToCheckout() {
             if (cart.length === 0) {
-                showToast("Your cart is empty!");
+                showToast(t('emptyCart'), 'error');
                 return;
             }
-            
-            const currentUser = window.currentAuthUser;
-            if (!currentUser) {
+
+            // An account is required: an order the owner cannot see in the database
+            // is worse than no order, so ask for the sign-in before the form.
+            if (!(auth.currentUser || window.currentAuthUser)) {
+                pendingCheckout = true;
+                saveCheckoutDraft();
                 toggleCartDrawer();
-                showToast("Please sign in first");
+                showToast(t('signInToCheckout'), 'info');
                 openAuthModal();
                 return;
             }
@@ -2914,6 +2960,13 @@ let products = [
 
         onAuthStateChanged(auth, (user) => {
             updateHeader(user);
+            if (user && pendingCheckout) {
+                pendingCheckout = false;
+                const modal = $('auth-modal');
+                if (modal) modal.classList.add('hidden');
+                proceedToCheckout();
+                restoreCheckoutDraft();
+            }
         });
 
         // ---- Catalogue and settings from Firestore -------------------------
