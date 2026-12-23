@@ -99,16 +99,35 @@
                 <button id="signout" class="bg-white text-cyan-950 font-bold px-3 py-1.5 rounded-lg">Sign out</button>
             </div>
         </div>
-        <div class="max-w-7xl mx-auto px-4 flex gap-1">
-            <button data-tab="products" class="tab tab-on text-sm font-bold px-4 py-2.5 rounded-t-xl">Products</button>
-            <button data-tab="settings" class="tab text-sm font-bold px-4 py-2.5 rounded-t-xl text-cyan-200">Shop settings</button>
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+            <button data-tab="orders" class="tab tab-on text-sm font-bold px-4 py-2.5 rounded-t-xl whitespace-nowrap">الطلبات <span id="orders-tab-count" class="text-[11px] font-semibold opacity-70"></span></button>
+            <button data-tab="products" class="tab text-sm font-bold px-4 py-2.5 rounded-t-xl text-cyan-200 whitespace-nowrap">Products</button>
+            <button data-tab="settings" class="tab text-sm font-bold px-4 py-2.5 rounded-t-xl text-cyan-200 whitespace-nowrap">Shop settings</button>
         </div>
     </header>
 
     <div id="notice" class="hidden px-4 py-2 text-xs"></div>
 
+    <!-- Orders tab -->
+    <div id="tab-orders" class="flex-1" dir="rtl">
+        <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-2 flex-wrap">
+            <input id="order-search" type="search" placeholder="ابحث برقم الأوردر أو اسم العميل..." class="field max-w-xs">
+            <span id="orders-count" class="text-xs text-cyan-600"></span>
+            <div class="flex-1"></div>
+            <span id="orders-live" class="text-[11px] text-emerald-600"></span>
+            <button id="orders-reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-rotate ml-1"></i> تحديث
+            </button>
+        </div>
+        <div id="orders-error" class="hidden mx-4 mt-3 text-xs rounded-xl px-3 py-2 border"></div>
+        <main class="max-w-7xl mx-auto w-full p-4">
+            <div id="orders-list" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start"></div>
+            <p id="orders-empty" class="hidden text-sm text-cyan-600 text-center py-10">مفيش أوردرات لسه.</p>
+        </main>
+    </div>
+
     <!-- Products tab -->
-    <div id="tab-products" class="flex-1">
+    <div id="tab-products" class="hidden flex-1">
         <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-2 flex-wrap">
             <input id="search" type="search" placeholder="Search by name..." class="field max-w-xs">
             <span id="count" class="text-xs text-cyan-600"></span>
@@ -175,7 +194,7 @@
 <script type="module">
     import { initializeApp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, onSnapshot } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
     // ==========================================================================
     //  WHO MAY EDIT THE SHOP
@@ -293,7 +312,7 @@
         }
     });
 
-    $('signout').addEventListener('click', () => signOut(auth));
+    $('signout').addEventListener('click', () => { stopOrders(); signOut(auth); });
     $('denied-signout').addEventListener('click', () => signOut(auth));
 
     // If the auth check is slow, do not leave him on a spinner.
@@ -303,7 +322,7 @@
     }, 4000);
 
     onAuthStateChanged(auth, async (user) => {
-        if (!user) { show('signin-screen'); return; }
+        if (!user) { stopOrders(); show('signin-screen'); return; }
         const email = (user.email || '').toLowerCase();
         if (!ALLOWED_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email)) {
             $('denied-email').textContent = user.email || '(no email)';
@@ -312,6 +331,7 @@
         }
         $('who').textContent = user.email;
         show('app');
+        startOrders();
         await loadProducts();
         await loadSettings();
         if (!products.length) {
@@ -328,13 +348,18 @@
             x.classList.toggle('tab-on', on);
             x.classList.toggle('text-cyan-200', !on);
         });
+        $('tab-orders').classList.toggle('hidden', tab !== 'orders');
         $('tab-products').classList.toggle('hidden', tab !== 'products');
         $('tab-settings').classList.toggle('hidden', tab !== 'settings');
     }));
 
     // ------------------------------------------------------------ products
+    function onProductsTab() {
+        return !$('tab-products').classList.contains('hidden');
+    }
+
     async function loadProducts() {
-        notice('Reading the catalogue...');
+        if (onProductsTab()) notice('Reading the catalogue...');
         try {
             const snap = await getDocs(collection(db, 'products'));
             products = [];
@@ -362,9 +387,11 @@
                 });
             });
             products.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
-            notice(products.length
-                ? products.length + ' products in the database.'
-                : 'The database is empty. Press "Load built-in catalogue" once to copy the 39 products from the shop page.', products.length ? 'ok' : 'info');
+            if (products.length) {
+                if (onProductsTab()) notice(products.length + ' products in the database.', 'ok');
+            } else {
+                notice('The database is empty. Press "Load built-in catalogue" once to copy the 39 products from the shop page.', 'info');
+            }
         } catch (err) {
             products = [];
             notice(describeError(err), 'error');
@@ -622,6 +649,266 @@
         }
         busy = false;
     });
+
+
+    // -------------------------------------------------------------- orders
+    // Read-only screen: nothing here ever writes to the orders collection.
+    let orders = [];
+    let ordersUnsub = null;
+    let ordersErrorText = '';
+
+    const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+    // Cairo wall-clock time, Arabic month name, Latin digits: 23 ديسمبر 2026، 5:36 م
+    function formatOrderTime(date) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric',
+                hour: 'numeric', minute: '2-digit', hour12: true
+            }).formatToParts(date);
+            const get = (type) => (parts.find((x) => x.type === type) || {}).value || '';
+            const hour = String(Number(get('hour')));
+            const minute = get('minute');
+            const period = /^p/i.test(get('dayPeriod')) ? 'م' : 'ص';
+            return get('day') + ' ' + AR_MONTHS[Number(get('month')) - 1] + ' ' + get('year')
+                + '، ' + hour + ':' + minute + ' ' + period;
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function stampToDate(value) {
+        if (!value) return null;
+        if (typeof value.toDate === 'function') { try { return value.toDate(); } catch (e) { return null; } }
+        if (value instanceof Date) return value;
+        if (typeof value === 'number') return new Date(value);
+        if (typeof value.seconds === 'number') return new Date(value.seconds * 1000);
+        if (typeof value === 'string') { const d = new Date(value); return isNaN(d.getTime()) ? null : d; }
+        return null;
+    }
+
+    function normalizeOrder(snap) {
+        const v = snap.data() || {};
+        const items = Array.isArray(v.items) ? v.items.map((it) => ({
+            name: it && it.name != null ? String(it.name) : '',
+            quantity: toNumber(it && it.quantity),
+            price: toNumber(it && it.price)
+        })) : [];
+        return {
+            docId: snap.id,
+            orderId: v.orderId ? String(v.orderId) : snap.id,
+            createdAt: stampToDate(v.createdAt),
+            customerName: v.customerName ? String(v.customerName) : '',
+            customerPhone: v.customerPhone ? String(v.customerPhone) : '',
+            customerEmail: v.customerEmail ? String(v.customerEmail) : '',
+            location: v.location ? String(v.location) : '',
+            building: v.building != null ? String(v.building) : '',
+            apartment: v.apartment != null ? String(v.apartment) : '',
+            landmark: v.landmark != null ? String(v.landmark) : '',
+            paymentMethod: v.paymentMethod ? String(v.paymentMethod) : '',
+            items: items,
+            totalAmount: toNumber(v.totalAmount)
+        };
+    }
+
+    // The checkout saves a typed address, or "خط عرض: 30.05, خط طول: 31.34"
+    // when the customer shared their location. Both open on the map.
+    function mapsUrl(order) {
+        const loc = (order.location || '').trim();
+        if (!loc) return '';
+        const pair = loc.match(/(-?\d{1,3}\.\d+)\s*[,،]\s*(-?\d{1,3}\.\d+)/);
+        if (pair && (/عرض|طول|lat|lon/i.test(loc) || /^-?\d{1,3}\.\d+\s*[,،]\s*-?\d{1,3}\.\d+$/.test(loc))) {
+            return 'https://www.google.com/maps?q=' + pair[1] + ',' + pair[2];
+        }
+        return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(loc);
+    }
+
+    function el(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined && text !== null && text !== '') node.textContent = text;
+        return node;
+    }
+
+    function copyText(text) {
+        const done = () => notice('اتنسخ رقم الأوردر ' + text, 'ok');
+        const fallback = () => {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                done();
+            } catch (e) {
+                notice('رقم الأوردر: ' + text, 'info');
+            }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    function orderCard(o) {
+        const card = el('article', 'bg-white rounded-2xl border border-cyan-100 shadow-sm p-4 flex flex-col gap-2.5');
+
+        const head = el('div', 'flex items-start justify-between gap-2');
+        const idWrap = el('div', 'min-w-0');
+        idWrap.appendChild(el('div', 'text-[10px] font-bold text-cyan-500 uppercase tracking-wider', 'رقم الأوردر'));
+        const idRow = el('div', 'flex items-center gap-1.5');
+        const idText = el('span', 'font-mono font-bold text-sm text-cyan-900 break-all', o.orderId);
+        idText.dir = 'ltr';
+        idRow.appendChild(idText);
+        const copyBtn = el('button', 'text-[11px] text-cyan-500 hover:text-cyan-800 px-1');
+        copyBtn.title = 'نسخ رقم الأوردر';
+        copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+        copyBtn.addEventListener('click', () => copyText(o.orderId));
+        idRow.appendChild(copyBtn);
+        idWrap.appendChild(idRow);
+        head.appendChild(idWrap);
+        head.appendChild(el('div', 'text-[11px] text-cyan-600 text-left shrink-0', o.createdAt ? formatOrderTime(o.createdAt) : 'الوقت غير مسجّل'));
+        card.appendChild(head);
+
+        card.appendChild(el('div', 'text-sm font-bold text-cyan-950 break-words', o.customerName || 'بدون اسم'));
+
+        if (o.customerPhone) {
+            const phone = el('a', 'text-xs text-cyan-700 font-mono hover:underline', o.customerPhone);
+            phone.href = 'tel:' + o.customerPhone.replace(/[^\d+]/g, '');
+            phone.dir = 'ltr';
+            card.appendChild(phone);
+        }
+
+        const addr = el('div', 'text-xs text-cyan-700 leading-relaxed bg-cyan-50/70 rounded-xl px-3 py-2 space-y-0.5');
+        addr.appendChild(el('div', 'break-words', o.location || 'بدون عنوان'));
+        const bits = [];
+        if (o.building) bits.push('عمارة ' + o.building);
+        if (o.apartment) bits.push('شقة ' + o.apartment);
+        if (o.landmark && o.landmark !== 'لا يوجد') bits.push('علامة: ' + o.landmark);
+        if (bits.length) addr.appendChild(el('div', 'text-cyan-600', bits.join(' · ')));
+        card.appendChild(addr);
+
+        if (o.paymentMethod) {
+            card.appendChild(el('div', 'text-[11px] text-cyan-700', 'طريقة الدفع: ' + o.paymentMethod));
+        }
+
+        if (o.items.length) {
+            const ul = el('ul', 'text-xs border-t border-cyan-50 divide-y divide-cyan-50');
+            o.items.forEach((it) => {
+                const li = el('li', 'flex items-center justify-between gap-2 py-1');
+                li.appendChild(el('span', 'text-cyan-800 break-words', it.name || 'منتج'));
+                li.appendChild(el('span', 'text-cyan-600 shrink-0 font-mono', it.quantity + ' × ' + it.price.toLocaleString()));
+                ul.appendChild(li);
+            });
+            card.appendChild(ul);
+        }
+
+        const foot = el('div', 'flex items-center justify-between gap-2 border-t border-cyan-100 pt-2 mt-auto');
+        const total = el('div', 'text-sm');
+        total.appendChild(el('span', 'text-xs text-cyan-600', 'الإجمالي: '));
+        total.appendChild(el('span', 'font-bold text-cyan-950', o.totalAmount.toLocaleString()));
+        total.appendChild(el('span', 'text-xs text-cyan-600', ' جنيه'));
+        foot.appendChild(total);
+        const url = mapsUrl(o);
+        if (url) {
+            const link = el('a', 'text-[11px] bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.innerHTML = '<i class="fa-solid fa-location-dot ml-1"></i> الموقع على الخريطة';
+            foot.appendChild(link);
+        }
+        card.appendChild(foot);
+        return card;
+    }
+
+    function renderOrders() {
+        const q = ($('order-search').value || '').trim().toLowerCase();
+        const rows = orders.filter((o) => !q
+            || o.orderId.toLowerCase().includes(q)
+            || o.docId.toLowerCase().includes(q)
+            || o.customerName.toLowerCase().includes(q)
+            || o.customerPhone.toLowerCase().includes(q));
+        $('orders-count').textContent = orders.length
+            ? (q ? rows.length + ' من ' + orders.length + ' أوردر' : orders.length + ' أوردر')
+            : '';
+        $('orders-tab-count').textContent = orders.length ? '(' + orders.length + ')' : '';
+        const list = $('orders-list');
+        list.innerHTML = '';
+        rows.forEach((o) => list.appendChild(orderCard(o)));
+        const empty = $('orders-empty');
+        if (rows.length || ordersErrorText) { empty.classList.add('hidden'); return; }
+        empty.textContent = q ? 'مفيش أوردر بالرقم أو الاسم ده.' : 'مفيش أوردرات لسه.';
+        empty.classList.remove('hidden');
+    }
+
+    function showOrdersError(text) {
+        ordersErrorText = text || '';
+        const box = $('orders-error');
+        if (!text) {
+            box.classList.add('hidden');
+            box.textContent = '';
+            $('orders-live').textContent = '';
+            return;
+        }
+        box.textContent = text;
+        box.className = 'mx-4 mt-3 text-xs rounded-xl px-3 py-2 border bg-red-50 text-red-700 border-red-100';
+        $('orders-live').textContent = '';
+    }
+
+    function describeOrdersError(err) {
+        const code = String((err && (err.code || err.message)) || 'unknown');
+        if (code.includes('permission-denied')) {
+            return 'قاعدة البيانات رفضت قراءة الطلبات، فالصفحة مش بتعرض حاجة. قواعد Firestore لازم تسمح للحساب المسجّل ده يقرأ مجموعة orders. مفيش أي أوردر اتعدّل أو اتمسح.';
+        }
+        if (code.includes('unavailable')) {
+            return 'مش قادر أوصل لقاعدة البيانات دلوقتي. اضغط «تحديث».';
+        }
+        return 'حصلت مشكلة في قراءة الطلبات: ' + code;
+    }
+
+    function stopOrders() {
+        if (ordersUnsub) {
+            try { ordersUnsub(); } catch (e) {}
+            ordersUnsub = null;
+        }
+    }
+
+    // Live: a new order shows up at the top without reloading the page.
+    function startOrders() {
+        stopOrders();
+        showOrdersError('');
+        try {
+            ordersUnsub = onSnapshot(collection(db, 'orders'), (snap) => {
+                const next = [];
+                snap.forEach((d) => next.push(normalizeOrder(d)));
+                next.sort((a, b) => {
+                    const ta = a.createdAt ? a.createdAt.getTime() : 0;
+                    const tb = b.createdAt ? b.createdAt.getTime() : 0;
+                    if (tb !== ta) return tb - ta;
+                    return String(b.docId).localeCompare(String(a.docId));
+                });
+                orders = next;
+                showOrdersError('');
+                $('orders-live').textContent = 'بيتحدّث تلقائي';
+                renderOrders();
+            }, (err) => {
+                orders = [];
+                renderOrders();
+                showOrdersError(describeOrdersError(err));
+            });
+        } catch (err) {
+            showOrdersError(describeOrdersError(err));
+        }
+    }
+
+    $('order-search').addEventListener('input', renderOrders);
+    $('orders-reload').addEventListener('click', startOrders);
 
     // ---------------------------------------------------------------- seed
     // The shop keeps its own copy of the 39 products as a fallback. The first
