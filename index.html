@@ -87,6 +87,10 @@ header{position:sticky;top:0;z-index:60;background:var(--header-bg);
 .hbar{display:flex;align-items:center;gap:14px;height:70px}
 .brand{display:flex;flex-direction:column;line-height:1;margin-inline-end:auto}
 .brand b{font-size:19px;font-weight:800;letter-spacing:1.5px}
+.brand{align-items:center;gap:9px}
+.brandtext{display:flex;flex-direction:column;gap:3px;min-width:0}
+.brand .tagline{font-size:9.5px;letter-spacing:2.2px;color:var(--muted);white-space:nowrap}
+@media(max-width:520px){.brand .tagline{display:none}.brand{gap:7px}}
 .brand span{font-size:9.5px;letter-spacing:2.6px;color:var(--muted)}
 nav.main{display:flex;gap:6px;align-items:center}
 nav.main a{padding:10px 13px;border-radius:11px;font-size:13.5px;font-weight:700;color:var(--muted);
@@ -604,7 +608,10 @@ html.dark .was{color:#9fb9be}
   <div class="wrap hbar">
     <a class="brand" href="#" id="brandLink" aria-label="SMARTFI">
       <img id="brandLogo" src="data:image/png;base64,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" alt="SMARTFI">
-      <b class="wordmark" id="brandMark" hidden>SMART<span>FI</span></b>
+      <span class="brandtext">
+        <b class="wordmark" id="brandMark">SMART<span>FI</span></b>
+        <span class="tagline" id="brandTagline">ECOMMERCE STORE</span>
+      </span>
     </a>
     <nav class="main" aria-label="main">
       <a href="#shop" data-i18n="navHome">الرئيسية</a>
@@ -1854,8 +1861,8 @@ html.dark .was{color:#9fb9be}
   function setLogo(url){
     var img = $('#brandLogo'), mark = $('#brandMark');
     img.src = url; img.hidden = false;
-    img.onerror = function(){ img.hidden = true; mark.hidden = false; };
-    mark.hidden = true;
+    img.onerror = function(){ img.hidden = true; };
+    mark.hidden = false;
   }
 
   /* ---------------- boot ---------------- */
