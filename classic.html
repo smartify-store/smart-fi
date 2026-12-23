@@ -2658,7 +2658,7 @@ let products = [
             getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
             signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
         } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, addDoc, getDocs, collection, serverTimestamp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, addDoc, getDocs, onSnapshot, collection, serverTimestamp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAH2u0B-34QIoLd_cz5E7eTlu-wI_ue8IQ",
@@ -3121,27 +3121,45 @@ let products = [
             };
         }
 
-        async function loadProductsFromFirestore() {
-            try {
-                const snap = await getDocs(collection(db, 'products'));
-                if (snap.empty) return false;
-                const list = [];
-                snap.forEach((d) => {
-                    const v = d.data() || {};
-                    if (v.visible === false) return;
-                    list.push(productFromDoc(d.id, v));
-                });
-                const usable = list.filter((p) => p.name && p.image);
-                if (!usable.length) return false;
-                usable.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
-                products = usable;
-                sanitiseCart();
-                updateCartUI();
-                return true;
-            } catch (err) {
-                console.error('Catalogue read failed, using the built-in list:', err);
-                return false;
+        // The catalogue is read live, so a save in the admin page shows up on the
+        // shop without a reload. The first snapshot resolves the startup promise.
+        function applyProductsSnapshot(snap) {
+            if (!snap || snap.empty) return false;
+            const list = [];
+            snap.forEach((d) => {
+                const v = d.data() || {};
+                if (v.visible === false) return;
+                list.push(productFromDoc(d.id, v));
+            });
+            const usable = list.filter((p) => p.name && p.image);
+            if (!usable.length) return false;
+            usable.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
+            products = usable;
+            sanitiseCart();
+            updateCartUI();
+            try { applyFilters(); } catch (err) { console.error(err); }
+            if (typeof currentDetailProductId !== 'undefined' && currentDetailProductId) {
+                try { openProductDetails(currentDetailProductId); } catch (err) { console.error(err); }
             }
+            return true;
+        }
+
+        function loadProductsFromFirestore() {
+            return new Promise((resolve) => {
+                let first = true;
+                try {
+                    onSnapshot(collection(db, 'products'), (snap) => {
+                        const ok = applyProductsSnapshot(snap);
+                        if (first) { first = false; resolve(ok); }
+                    }, (err) => {
+                        console.error('Catalogue listen failed, using the built-in list:', err);
+                        if (first) { first = false; resolve(false); }
+                    });
+                } catch (err) {
+                    console.error('Catalogue listen unavailable, using the built-in list:', err);
+                    resolve(false);
+                }
+            });
         }
 
         async function loadSettingsFromFirestore() {
