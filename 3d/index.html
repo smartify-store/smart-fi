@@ -1175,7 +1175,21 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
     state.busy = true;
     var btn = $('#submitOrder'); var old = btn.textContent;
     btn.textContent = L('جاري التسجيل...','Saving...');
-    try { if (window.__fbAddOrder) await window.__fbAddOrder(d); } catch(e){ console.warn(e); }
+    btn.disabled = true;
+    var waWin = null;
+    try { waWin = window.open('about:blank', '_blank'); } catch(e){ waWin = null; }
+    var saved = { ok: false, reason: 'no-writer' };
+    if (window.__fbAddOrder) {
+      try { saved = await window.__fbAddOrder(d); } catch(e){ console.error('Order save threw:', e); saved = { ok: false, reason: 'throw', error: e }; }
+    } else {
+      console.error('Order save failed: Firestore writer never initialised');
+    }
+    if (!saved || !saved.ok) {
+      if (waWin) { try { waWin.close(); } catch(e){} }
+      state.busy = false; btn.disabled = false; btn.textContent = old;
+      toast(L('الاوردر ماتحفظش، فمفيش حاجة اتبعتت. السلة زي ما هي - جرب تاني.','Your order was not saved, so nothing was sent. Your cart is still here - please try again.'), 9000);
+      return;
+    }
     var lines = d.items.map(function(i){ return '- ' + i.name + ' x ' + i.quantity; }).join('\n');
     var msg = '[برجاء ارفاق صورة التحويل]\n\nرقم الاوردر : ' + d.orderId
       + '\nالاسم : ' + d.customerName + '\nرقم الهاتف : ' + d.customerPhone
@@ -1183,8 +1197,11 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
       + '\nرقم الشقة : ' + d.apartment + '\nعلامة مميزة : ' + d.landmark
       + '\nتم الدفع بواسطة : ' + d.paymentMethod
       + '\nالمنتجات:\n' + lines + '\nاجمالي المبلغ : ' + d.totalAmount.toLocaleString() + ' EGP';
-    window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(msg), '_blank');
+    var waUrl = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
+    if (waWin) { try { waWin.location.href = waUrl; } catch(e){ window.open(waUrl, '_blank'); } }
+    else { window.open(waUrl, '_blank'); }
     state.busy = false;
+    btn.disabled = false;
     btn.textContent = old;
     state.cart = []; saveCart(); renderCart(); closeCheckout();
     toast(L('تم تسجيل الطلب','Order placed'));
@@ -1334,9 +1351,9 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
 
   /* ---------------- misc UI ---------------- */
   var toastTimer = null;
-  function toast(msg){
+  function toast(msg, ms){
     var el = $('#toast'); el.textContent = msg; el.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 2200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('on'); }, ms || 2200);
   }
   $('#cats').addEventListener('click', function(e){
     var b = e.target.closest('[data-cat]'); if (!b) return;
@@ -1452,9 +1469,35 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
       var app = (appMod.getApps && appMod.getApps().length) ? appMod.getApps()[0] : appMod.initializeApp(cfg);
       var db = fsMod.getFirestore(app);
 
+      var authRef = null;
       window.__fbAddOrder = async function(order){
         var payload = Object.assign({}, order, { createdAt: fsMod.serverTimestamp() });
-        await fsMod.addDoc(fsMod.collection(db, 'orders'), payload);
+        var col = fsMod.collection(db, 'orders');
+        var writeOnce = function(){
+          return Promise.race([
+            fsMod.addDoc(col, payload).then(function(){ return { ok: true }; }),
+            new Promise(function(resolve){ setTimeout(function(){ resolve({ ok: false, reason: 'timeout' }); }, 15000); })
+          ]).catch(function(error){ return { ok: false, reason: 'error', error: error }; });
+        };
+        var first = await writeOnce();
+        if (first.ok) return first;
+        console.error('Order save failed (attempt 1):', first.reason, first.error || '');
+        try {
+          if (authRef && authRef.currentUser) {
+            await authRef.currentUser.getIdToken(true);
+          } else if (authRef) {
+            await new Promise(function(resolve){
+              var unsub = aMod.onAuthStateChanged(authRef, function(){ unsub(); resolve(); });
+              setTimeout(function(){ try { unsub(); } catch(e) {} resolve(); }, 4000);
+            });
+          }
+        } catch (e) {
+          console.error('Order save: waiting for auth failed:', e);
+        }
+        var second = await writeOnce();
+        if (second.ok) return second;
+        console.error('Order save failed (attempt 2):', second.reason, second.error || '');
+        return second;
       };
       window.__fbReady = true;
 
@@ -1462,6 +1505,7 @@ html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
       try {
         var aMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
         var auth = aMod.getAuth(app);
+        authRef = auth;
         window.__fbAuth = {
           signIn: function(e, p){ return aMod.signInWithEmailAndPassword(auth, e, p); },
           signUp: function(e, p){ return aMod.createUserWithEmailAndPassword(auth, e, p); },
