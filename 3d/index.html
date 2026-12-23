@@ -1580,7 +1580,8 @@ html.dark .was{color:#9fb9be}
     /* the order is written first; nothing is shown as done before it lands */
     try {
       if (!window.__fbAddOrder) throw new Error('store not ready');
-      await window.__fbAddOrder(d);
+      var res = await window.__fbAddOrder(d);
+      if (!res || !res.ok) throw (res && res.error) || new Error('order not saved');
     } catch(err){
       console.warn('order not saved', err);
       if (win){ try { win.close(); } catch(e){} }
@@ -1846,9 +1847,48 @@ html.dark .was{color:#9fb9be}
       var app = (appMod.getApps && appMod.getApps().length) ? appMod.getApps()[0] : appMod.initializeApp(cfg);
       var db = fsMod.getFirestore(app);
 
+      var authRef = null;
+      /* the order number is the document id, so the owner can find and sort by it,
+         and a retry overwrites the same document instead of adding a duplicate */
       window.__fbAddOrder = async function(order){
         var payload = Object.assign({}, order, { createdAt: fsMod.serverTimestamp() });
-        await fsMod.addDoc(fsMod.collection(db, 'orders'), payload);
+        var orderRef = fsMod.doc(db, 'orders', order.orderId);
+        var timed = function(promise){
+          return Promise.race([
+            promise,
+            new Promise(function(resolve){ setTimeout(function(){ resolve({ timedOut: true }); }, 15000); })
+          ]);
+        };
+        var writeOnce = function(){
+          return timed(fsMod.setDoc(orderRef, payload).then(function(){ return { ok: true }; }))
+            .then(function(r){ return (r && r.timedOut) ? { ok: false, reason: 'timeout' } : r; })
+            .catch(function(error){ return { ok: false, reason: 'error', error: error }; });
+        };
+        var first = await writeOnce();
+        if (first.ok) return first;
+        console.error('Order save failed (attempt 1):', first.reason, first.error || '');
+        try {
+          if (authRef && authRef.currentUser) {
+            await authRef.currentUser.getIdToken(true);
+          } else if (authRef) {
+            await new Promise(function(resolve){
+              var unsub = aMod.onAuthStateChanged(authRef, function(){ unsub(); resolve(); });
+              setTimeout(function(){ try { unsub(); } catch(e) {} resolve(); }, 4000);
+            });
+          }
+        } catch (e) {
+          console.error('Order save: waiting for auth failed:', e);
+        }
+        try {
+          var probe = await timed(fsMod.getDoc(orderRef));
+          if (probe && !probe.timedOut && probe.exists && probe.exists()) return { ok: true, recovered: true };
+        } catch (e) {
+          console.error('Order save: could not check the previous attempt:', e);
+        }
+        var second = await writeOnce();
+        if (second.ok) return second;
+        console.error('Order save failed (attempt 2):', second.reason, second.error || '');
+        return second;
       };
       window.__fbReady = true;
 
@@ -1856,6 +1896,7 @@ html.dark .was{color:#9fb9be}
       try {
         var aMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
         var auth = aMod.getAuth(app);
+        authRef = auth;
         window.__fbAuth = {
           signIn: function(e, p){ return aMod.signInWithEmailAndPassword(auth, e, p); },
           signUp: function(e, p){ return aMod.createUserWithEmailAndPassword(auth, e, p); },
