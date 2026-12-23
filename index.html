@@ -1799,6 +1799,23 @@ let products = [
             renderProducts(currentFilteredProducts);
         }
 
+        // The product page shows the Cloudinary original with the same trim and white
+        // padding the 3D cards use, so the whole product is visible with margin.
+        function paddedImage(src) {
+            if (!src || typeof src !== 'string') return src || '';
+            const i = src.indexOf('res.cloudinary.com');
+            if (i === -1) return src;
+            let out = 'https://' + src.slice(i);
+            const marker = '/image/upload/';
+            const at = out.indexOf(marker);
+            if (at === -1) return out;
+            const head = out.slice(0, at + marker.length);
+            const tail = out.slice(at + marker.length);
+            const first = tail.split('/')[0] || '';
+            if (/^(?:e_|c_|w_|h_|q_|f_|b_|bo_|dpr_|ar_)/.test(first)) return out;
+            return head + 'e_trim/bo_90px_solid_white/c_pad,w_900,h_900,b_white,q_auto,f_auto/' + tail;
+        }
+
         function openProductDetails(productId) {
             const product = products.find(p => String(p.id) === String(productId));
             if (!product) return;
@@ -3063,23 +3080,6 @@ let products = [
         // the fallback: if the read fails, is blocked or comes back empty, the
         // shop renders exactly as it does today.
         const ADMIN_EMAILS = ['abdelrahmanwael5101@gmail.com'];
-
-        // The product page shows the Cloudinary original with the same trim and white
-        // padding the 3D cards use, so the whole product is visible with margin.
-        function paddedImage(src) {
-            if (!src || typeof src !== 'string') return src || '';
-            const i = src.indexOf('res.cloudinary.com');
-            if (i === -1) return src;
-            let out = 'https://' + src.slice(i);
-            const marker = '/image/upload/';
-            const at = out.indexOf(marker);
-            if (at === -1) return out;
-            const head = out.slice(0, at + marker.length);
-            const tail = out.slice(at + marker.length);
-            const first = tail.split('/')[0] || '';
-            if (/^(?:e_|c_|w_|h_|q_|f_|b_|bo_|dpr_|ar_)/.test(first)) return out;
-            return head + 'e_trim/bo_90px_solid_white/c_pad,w_900,h_900,b_white,q_auto,f_auto/' + tail;
-        }
 
         // Firestore may hold an absolute Cloudinary URL, a bundled vendor/ path or
         // a bare host. Normalise it here so a product image never renders broken.
