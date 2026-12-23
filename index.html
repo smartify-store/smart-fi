@@ -2018,16 +2018,17 @@ html.dark .was{color:#9fb9be}
         });
       } catch(e){ console.warn('auth unavailable', e && e.message); }
 
-      /* ---- products ---- */
+      /* ---- products: live, so an admin save lands here without a reload ---- */
       try {
-        var snap = await fsMod.getDocs(fsMod.collection(db, 'products'));
-        var list = [];
-        snap.forEach(function(d){
-          var v = d.data() || {};
-          if (v.name || v.nameAr) list.push(mapDoc(v, d.id));
-        });
-        if (list.length && window.__setProducts) window.__setProducts(list);
-      } catch(e){ console.warn('products read failed', e && e.message); }
+        fsMod.onSnapshot(fsMod.collection(db, 'products'), function(snap){
+          var list = [];
+          snap.forEach(function(d){
+            var v = d.data() || {};
+            if (v.name || v.nameAr) list.push(mapDoc(v, d.id));
+          });
+          if (list.length && window.__setProducts) window.__setProducts(list);
+        }, function(e){ console.warn('products listen failed', e && e.message); });
+      } catch(e){ console.warn('products listen unavailable', e && e.message); }
 
       /* ---- settings (payment numbers, logo) ---- */
       try {
