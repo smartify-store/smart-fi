@@ -2876,10 +2876,21 @@ let products = [
         // shop renders exactly as it does today.
         const ADMIN_EMAILS = ['abdelrahmanwael5101@gmail.com'];
 
+        // Firestore may hold an absolute Cloudinary URL, a bundled vendor/ path or
+        // a bare host. Normalise it here so a product image never renders broken.
+        function fixImage(v) {
+            if (!v || typeof v !== 'string') return '';
+            const s = v.trim();
+            if (!s) return '';
+            if (s.startsWith('http') || s.startsWith('data:') || s.startsWith('/')) return s;
+            if (s.startsWith('vendor/')) return s;
+            return 'https://' + s.replace(/^\/+/, '');
+        }
+
         function productFromDoc(docId, v) {
-            const images = Array.isArray(v.images) && v.images.length
+            const images = (Array.isArray(v.images) && v.images.length
                 ? v.images.filter(Boolean)
-                : (v.image ? [v.image] : []);
+                : (v.image ? [v.image] : [])).map(fixImage).filter(Boolean);
             const wifi = toNumber(v.wifiPrice);
             const zig = toNumber(v.zigbeePrice);
             return {
