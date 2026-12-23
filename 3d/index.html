@@ -1149,19 +1149,40 @@ html.dark .was{color:#9fb9be}
      or a product page / the checkout is open, and stops for reduced motion. */
   var showIdx = 0, showTimer = null, showHover = false;
   var reduceMotion = (window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false });
+  var showPre = {};
   function paintShowcase(){
     if (!PRODUCTS.length) return;
     var n = PRODUCTS.length;
     var p = PRODUCTS[((showIdx % n) + n) % n];
     if (!p) return;
-    state.showId = p.id;
-    $('#showImg').src = pImg(p);
-    $('#showImg').style.setProperty('--k', 1);
-    $('#showImg').alt = pName(p);
-    $('#showName').textContent = pName(p);
-    $('#showCat').textContent = pCat(p);
-    $('#showPrice').textContent = cur(pPrice(p));
-    $('#showTag').textContent = p.badge || (state.dark ? 'NIGHT' : 'DAYLIGHT');
+    var url = pImg(p);
+    var img = $('#showImg');
+    var apply = function(){
+      state.showId = p.id;
+      img.src = url;
+      img.style.setProperty('--k', 1);
+      img.alt = pName(p);
+      $('#showName').textContent = pName(p);
+      $('#showCat').textContent = pCat(p);
+      $('#showPrice').textContent = cur(pPrice(p));
+      $('#showTag').textContent = p.badge || (state.dark ? 'NIGHT' : 'DAYLIGHT');
+    };
+    /* nothing to swap in yet, or the same picture: paint straight away */
+    if (!img.getAttribute('src') || img.getAttribute('src') === url) { apply(); return; }
+    /* otherwise decode the next picture first, so the plate is never empty */
+    if (showPre.url === url && showPre.ok) { apply(); return; }
+    var im = new Image();
+    var done = false;
+    var finish = function(ok){
+      if (done) return;
+      done = true;
+      showPre = { url: url, ok: ok };
+      apply();
+    };
+    im.onload = function(){ finish(true); };
+    im.onerror = function(){ finish(false); };
+    im.src = url;
+    if (im.complete && im.naturalWidth > 0) finish(true);
   }
   function renderShowcase(){
     if (state.showId == null){
