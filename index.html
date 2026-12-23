@@ -839,6 +839,7 @@
                 swipeHint: "Swipe down to close",
                 close: "Close",
                 emptyCart: "Your shopping cart is empty.",
+                orderNotSaved: "Your order was not saved, so nothing was sent. Your cart is still here - please try again.",
                 remove: "Remove",
                 each: "each",
                 signInFirst: "Please sign in to continue.",
@@ -912,6 +913,7 @@
                 swipeHint: "اسحب لتحت للإغلاق",
                 close: "إغلاق",
                 emptyCart: "سلة الشراء فاضية.",
+                orderNotSaved: "الاوردر ماتحفظش، فمفيش حاجة اتبعتت. السلة زي ما هي - جرب تاني.",
                 remove: "حذف",
                 each: "للوحدة",
                 signInFirst: "سجّل الدخول الأول.",
@@ -2430,7 +2432,7 @@ let products = [
             toast.style.transform = '';
             toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(hideToast, 4500);
+            toastTimer = setTimeout(hideToast, type === 'error' ? 9000 : 4500);
         }
 
         function hideToast() {
@@ -2715,6 +2717,39 @@ let products = [
             }
         };
 
+        // Saves the order and only reports success when Firestore has accepted it.
+        // A write that hangs counts as a failure after 15 seconds, and one retry
+        // is made after waiting for the auth state, because a fresh page load can
+        // still be propagating the signed-in user.
+        async function saveOrderDocument(orderData) {
+            const writeOnce = () => Promise.race([
+                addDoc(collection(db, 'orders'), orderData).then(() => ({ ok: true })),
+                new Promise((resolve) => setTimeout(() => resolve({ ok: false, reason: 'timeout' }), 15000))
+            ]).catch((error) => ({ ok: false, reason: 'error', error }));
+
+            const first = await writeOnce();
+            if (first.ok) return first;
+            console.error('Order save failed (attempt 1):', first.reason, first.error || '');
+
+            try {
+                if (auth.currentUser) {
+                    await auth.currentUser.getIdToken(true);
+                } else {
+                    await new Promise((resolve) => {
+                        const unsub = onAuthStateChanged(auth, () => { unsub(); resolve(); });
+                        setTimeout(() => { try { unsub(); } catch (e) {} resolve(); }, 4000);
+                    });
+                }
+            } catch (e) {
+                console.error('Order save: waiting for auth failed:', e);
+            }
+
+            const second = await writeOnce();
+            if (second.ok) return second;
+            console.error('Order save failed (attempt 2):', second.reason, second.error || '');
+            return second;
+        }
+
         window.openWhatsAppCheckout = async function () {
             if (!selectedPaymentMethod) {
                 showToast(t('choosePaymentFirst'), 'error');
@@ -2729,6 +2764,9 @@ let products = [
                 showToast(t('emptyCart'), 'error');
                 return;
             }
+            // One order at a time: a double tap must not create two documents.
+            if (window.__orderInFlight) return;
+            window.__orderInFlight = true;
 
             const address = check.address;
             const orderId = generateOrderId();
@@ -2753,8 +2791,11 @@ let products = [
             const waNumber = toDialNumber(settings.whatsappNumber, true) || '201020225981';
             const whatsappUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
 
-            // Open WhatsApp straight away so the browser cannot treat it as a blocked pop-up.
-            const waWindow = window.open(whatsappUrl, '_blank');
+            // Open a blank tab straight away so the browser cannot treat it as a
+            // blocked pop-up, but do not send the customer anywhere until the
+            // order is actually stored.
+            let waWindow = null;
+            try { waWindow = window.open('about:blank', '_blank'); } catch (e) { waWindow = null; }
 
             const orderData = {
                 orderId: orderId,
@@ -2771,12 +2812,17 @@ let products = [
                 createdAt: serverTimestamp()
             };
 
-            try {
-                await addDoc(collection(db, "orders"), orderData);
-                console.log("Order and address details saved successfully to database!");
-            } catch (error) {
-                console.error("Error saving order to database:", error);
+            // The order only counts once the document exists. If the write fails
+            // or never answers, the customer is told plainly and the cart stays.
+            const saved = await saveOrderDocument(orderData);
+            if (!saved.ok) {
+                if (waWindow) { try { waWindow.close(); } catch (e) {} }
+                window.__orderInFlight = false;
+                showToast(t('orderNotSaved'), 'error');
+                updateWhatsAppButtonState();
+                return;
             }
+            console.log('Order and address details saved successfully to database!');
 
             // Keep the address on the profile so the next order is filled in already.
             const user = auth.currentUser;
@@ -2799,12 +2845,15 @@ let products = [
                 }
             }
 
-            if (!waWindow) {
+            if (waWindow) {
+                try { waWindow.location.href = whatsappUrl; } catch (e) { window.location.href = whatsappUrl; }
+            } else {
                 window.location.href = whatsappUrl;
             }
 
             cart = [];
             updateCartUI();
+            window.__orderInFlight = false;
             showOrderSheet(orderId);
         };
 
