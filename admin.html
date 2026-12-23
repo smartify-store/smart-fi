@@ -795,9 +795,12 @@
         const addr = el('div', 'text-xs text-cyan-700 leading-relaxed bg-cyan-50/70 rounded-xl px-3 py-2 space-y-0.5');
         addr.appendChild(el('div', 'break-words', realAddress(o.location) || 'بدون عنوان'));
         const bits = [];
-        if (o.building) bits.push('عمارة ' + o.building);
-        if (o.apartment) bits.push('شقة ' + o.apartment);
-        if (o.landmark && o.landmark !== 'لا يوجد') bits.push('علامة: ' + o.landmark);
+        const building = realAddress(o.building);
+        const apartment = realAddress(o.apartment);
+        const landmark = realAddress(o.landmark);
+        if (building) bits.push('عمارة ' + building);
+        if (apartment) bits.push('شقة ' + apartment);
+        if (landmark) bits.push('علامة: ' + landmark);
         if (bits.length) addr.appendChild(el('div', 'text-cyan-600', bits.join(' · ')));
         card.appendChild(addr);
 
