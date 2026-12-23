@@ -459,6 +459,7 @@ html:not(.dark) .paycard[aria-pressed="true"]{background:rgba(14,116,144,.06)}
   font-size:12px;border-radius:11px;padding:9px 12px;margin-bottom:12px;line-height:1.7
 }
 html:not(.dark) .aerror{color:#b4232b;background:rgba(255,90,90,.08)}
+#cErr{margin:0 0 12px}
 .aswitch{font-size:12px;color:var(--muted);margin-top:12px;text-align:center}
 .aswitch a{color:var(--accent);font-weight:800}
 #aSubmit{margin-top:6px}
@@ -828,6 +829,7 @@ html.dark .was{color:#9fb9be}
         <div class="field"><label data-i18n="apartment">رقم الشقة</label><input id="fApt"></div>
       </div>
       <div class="field"><label data-i18n="landmark">علامة مميزة</label><input id="fLand"></div>
+      <div id="cErr" class="aerror" role="alert" hidden></div>
       <button class="btn primary" id="submitOrder" style="width:100%" data-i18n="confirmOrder">تأكيد الطلب</button>
       <p class="hint" data-i18n="copyHint">حوّل المبلغ على الرقم اللي فوق، وبعدها أكّد الطلب وابعت صورة التحويل.</p>
     </div>
@@ -1236,6 +1238,27 @@ html.dark .was{color:#9fb9be}
   /* ---------------- cart ---------------- */
   function saveCart(){ try { localStorage.setItem('smartfi_cart', JSON.stringify(state.cart)); } catch(e){} }
   function cartCount(){ return state.cart.reduce(function(s,i){ return s + i.qty; }, 0); }
+  /* The cart is kept under the same localStorage key as the storefront page, whose items
+     carry quantity/selectedVariant instead of qty/conn. Normalise both shapes, drop items
+     whose product is gone, and merge duplicates, so an order can never carry a missing qty. */
+  function normaliseCart(){
+    if (!PRODUCTS.length) return;
+    if (!Array.isArray(state.cart)){ state.cart = []; return; }
+    var seen = {}, out = [];
+    state.cart.forEach(function(it){
+      if (!it) return;
+      var p = findP(it.id);
+      if (!p) return;
+      var conn = (it.conn === 'zigbee' || it.selectedVariant === 'Zigbee') ? 'zigbee' : 'wifi';
+      if (!p.hasBoth) conn = 'wifi';
+      var qty = Math.max(1, Math.floor(Number(it.qty != null ? it.qty : it.quantity) || 1));
+      var key = String(p.id) + '-' + conn;
+      if (seen[key]){ seen[key].qty += qty; return; }
+      var item = { id: p.id, conn: conn, qty: qty };
+      seen[key] = item; out.push(item);
+    });
+    state.cart = out;
+  }
   function cartTotal(){ return state.cart.reduce(function(s,i){ var p = findP(i.id); return s + (p ? pPrice(p, i.conn) * i.qty : 0); }, 0); }
   function addToCart(id, conn, qty){
     var p = findP(id); if (!p) return;
@@ -1253,6 +1276,7 @@ html.dark .was{color:#9fb9be}
     saveCart(); renderCart();
   }
   function renderCart(){
+    normaliseCart();
     var n = cartCount();
     var badge = $('#badge');
     badge.textContent = n; badge.classList.toggle('on', n > 0);
@@ -1486,6 +1510,7 @@ html.dark .was{color:#9fb9be}
     $('#cTotal').textContent = t('total') + ': ' + cur(cartTotal());
     $('#cTitle').textContent = t('checkoutHeader');
     $('#cForm').hidden = false; $('#cDone').hidden = true;
+    var ce = $('#cErr'); if (ce){ ce.hidden = true; ce.textContent = ''; }
     $('#cmodal').classList.add('on');
     initMap();
     $('#veil').classList.add('on');
@@ -1497,8 +1522,11 @@ html.dark .was{color:#9fb9be}
   function orderPayload(){
     var items = state.cart.map(function(it){
       var p = findP(it.id);
-      return { id: p.id, name: pName(p), price: pPrice(p, it.conn), quantity: it.qty };
-    });
+      if (!p) return null;
+      var qty = Math.max(1, Math.floor(Number(it.qty != null ? it.qty : it.quantity) || 1));
+      var price = Number(pPrice(p, it.conn));
+      return { id: p.id, name: pName(p), price: isFinite(price) ? price : 0, quantity: qty };
+    }).filter(function(x){ return !!x; });
     var total = items.reduce(function(s,i){ return s + i.price * i.quantity; }, 0);
     return {
       orderId: 'SF-' + Date.now().toString(36).toUpperCase(),
@@ -1549,10 +1577,17 @@ html.dark .was{color:#9fb9be}
       return;
     }
     var d = orderPayload();
+    var errBox = $('#cErr');
+    function showErr(msg){ if (errBox){ errBox.textContent = msg; errBox.hidden = false; } toast(msg); }
     if (!d.customerName || !d.customerPhone || !d.location){
-      toast(L('اكتب الاسم والهاتف والعنوان','Name, phone and address are required'));
+      showErr(L('اكتب الاسم والهاتف والعنوان','Name, phone and address are required'));
       return;
     }
+    if (!d.items.length || !isFinite(d.totalAmount) || d.totalAmount <= 0){
+      showErr(L('السلة فيها مشكلة، شيل المنتجات وضيفها تاني','There is a problem with the cart, please remove the items and add them again'));
+      return;
+    }
+    if (errBox){ errBox.hidden = true; errBox.textContent = ''; }
     state.busy = true;
     var btn = $('#submitOrder'); var old = btn.textContent;
     btn.disabled = true;
@@ -1578,20 +1613,17 @@ html.dark .was{color:#9fb9be}
       console.warn('order not saved', err);
       if (win){ try { win.close(); } catch(e){} }
       state.busy = false; btn.disabled = false; btn.textContent = old;
-      toast(L('مقدرناش نسجل الطلب، جرّب تاني','Could not save the order, please try again'));
+      showErr(L('الطلب ما اتسجلش. السلة زي ما هي، جرّب تاني أو كلّمنا على واتساب.','Your order was not saved. Your cart is still here - please try again or message us on WhatsApp.'));
       return;
     }
 
-    /* saved: hand off with the order number that was actually written */
+    /* saved: the number on screen is the number that was written */
     var url = waUrl(d);
-    var opened = false;
-    if (win){ try { win.location.href = url; opened = true; } catch(e){ opened = false; } }
-    if (!opened){ try { opened = !!window.open(url, '_blank'); } catch(e){ opened = false; } }
-
     state.cart = []; saveCart(); renderCart();
     state.busy = false; btn.disabled = false; btn.textContent = old;
-    if (opened){ closeCheckout(); toast(L('تم تسجيل الطلب','Order placed')); }
-    else { showDone(d.orderId, url); }
+    showDone(d.orderId, url);
+    if (win){ try { win.location.href = url; } catch(e){} }
+    else { try { window.open(url, '_blank'); } catch(e){} }
   });
 
   /* ---------------- address: geolocation, reverse geocode, map pin ---------------- */
