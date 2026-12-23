@@ -2754,10 +2754,16 @@ let products = [
         // is made after waiting for the auth state, because a fresh page load can
         // still be propagating the signed-in user.
         async function saveOrderDocument(orderData) {
-            const writeOnce = () => Promise.race([
-                addDoc(collection(db, 'orders'), orderData).then(() => ({ ok: true })),
-                new Promise((resolve) => setTimeout(() => resolve({ ok: false, reason: 'timeout' }), 15000))
-            ]).catch((error) => ({ ok: false, reason: 'error', error }));
+            // One fixed document per order number, so a retry can never write the
+            // same order twice: the second attempt overwrites the first.
+            const orderRef = doc(db, 'orders', orderData.orderId);
+            const timed = (promise) => Promise.race([
+                promise,
+                new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 15000))
+            ]);
+            const writeOnce = () => timed(setDoc(orderRef, orderData).then(() => ({ ok: true })))
+                .then((r) => (r && r.timedOut ? { ok: false, reason: 'timeout' } : r))
+                .catch((error) => ({ ok: false, reason: 'error', error }));
 
             const first = await writeOnce();
             if (first.ok) return first;
@@ -2774,6 +2780,14 @@ let products = [
                 }
             } catch (e) {
                 console.error('Order save: waiting for auth failed:', e);
+            }
+
+            // The first write may have landed after we stopped waiting for it.
+            try {
+                const probe = await timed(getDoc(orderRef));
+                if (probe && !probe.timedOut && probe.exists && probe.exists()) return { ok: true, recovered: true };
+            } catch (e) {
+                console.error('Order save: could not check the previous attempt:', e);
             }
 
             const second = await writeOnce();
