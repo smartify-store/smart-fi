@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART-FI - Product control</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="only light">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%2306b6d4%27/%3E%3Cpath d=%27M50 18L18 44v38h18V60h28v22h18V44L50 18Z%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%278%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+    <script type="importmap">
+    {
+        "imports": {
+            "firebase-app.js": "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js"
+        }
+    }
+    </script>
+    <script src="vendor/cdn.tailwindcss.com/index.js"></script>
+    <link href="vendor/fonts.googleapis.com/css2__q_d208727e84.css" rel="stylesheet">
+    <link rel="stylesheet" href="vendor/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
+        .field { width: 100%; border: 1px solid #cffafe; border-radius: .65rem; padding: .55rem .7rem; font-size: .875rem; color: #083344; background: #fff; }
+        .field:focus { outline: none; border-color: #0891b2; }
+        .lbl { display: block; font-size: .7rem; font-weight: 700; color: #0e7490; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
+        .row-btn { width: 100%; text-align: start; }
+        .row-btn.active { border-color: #0891b2; background: #ecfeff; }
+    </style>
+</head>
+<body class="bg-cyan-50 text-cyan-950">
+
+<div id="loading" class="min-h-screen flex items-center justify-center">
+    <div class="text-center">
+        <i class="fa-solid fa-spinner fa-spin text-2xl text-cyan-600"></i>
+        <p class="mt-3 text-sm text-cyan-700">Loading...</p>
+    </div>
+</div>
+
+<!-- Sign in -->
+<div id="signin-screen" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-cyan-100 p-6">
+        <h1 class="text-xl font-bold">SMART-FI control</h1>
+        <p class="text-xs text-cyan-600 mt-1 mb-5">Sign in with the shop owner account.</p>
+        <form id="signin-form" class="space-y-3">
+            <div>
+                <label class="lbl" for="email">Email</label>
+                <input id="email" type="email" class="field" autocomplete="username" required>
+            </div>
+            <div>
+                <label class="lbl" for="password">Password</label>
+                <input id="password" type="password" class="field" autocomplete="current-password" required>
+            </div>
+            <div id="signin-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
+            <button id="signin-btn" type="submit" class="w-full bg-cyan-950 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-cyan-900 disabled:opacity-60">Sign in</button>
+        </form>
+    </div>
+</div>
+
+<!-- Not allowed -->
+<div id="denied-screen" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-cyan-100 p-6 text-center">
+        <i class="fa-solid fa-lock text-3xl text-cyan-500"></i>
+        <h1 class="text-lg font-bold mt-3">This account cannot open the control page</h1>
+        <p class="text-sm text-cyan-700 mt-2">You are signed in as <span id="denied-email" class="font-bold"></span>. Only the addresses listed in <code class="bg-cyan-50 px-1 rounded">ALLOWED_EMAILS</code> can edit the shop.</p>
+        <button id="denied-signout" class="mt-5 bg-cyan-950 text-white font-bold py-2 px-4 rounded-xl text-sm">Sign out</button>
+    </div>
+</div>
+
+<!-- App -->
+<div id="app" class="hidden min-h-screen flex flex-col">
+    <header class="bg-cyan-950 text-white px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3">
+            <span class="font-bold">SMART-FI control</span>
+            <a href="/" target="_blank" class="text-xs bg-cyan-800 hover:bg-cyan-700 px-2.5 py-1 rounded-lg">Open the shop</a>
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+            <span id="who" class="text-cyan-200"></span>
+            <button id="signout" class="bg-white text-cyan-950 font-bold px-3 py-1.5 rounded-lg">Sign out</button>
+        </div>
+    </header>
+
+    <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-3 flex-wrap">
+        <input id="search" type="search" placeholder="Search products by name..." class="field max-w-xs">
+        <span id="count" class="text-xs text-cyan-600"></span>
+        <div class="flex-1"></div>
+        <button id="seed" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg" title="Copies the catalogue built into index.html into the database. Use once.">
+            <i class="fa-solid fa-database mr-1"></i> Load built-in catalogue
+        </button>
+        <button id="add" class="text-xs bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-3 py-2 rounded-lg">
+            <i class="fa-solid fa-plus mr-1"></i> New product
+        </button>
+        <button id="reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+            <i class="fa-solid fa-rotate mr-1"></i> Reload
+        </button>
+    </div>
+
+    <div id="notice" class="hidden px-4 py-2 text-xs border-b border-cyan-100"></div>
+
+    <main class="flex-1 grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-4 p-4 items-start">
+        <section class="bg-white rounded-2xl border border-cyan-100 shadow-sm overflow-hidden">
+            <div id="list" class="max-h-[70vh] overflow-y-auto divide-y divide-cyan-50"></div>
+        </section>
+
+        <section id="editor" class="bg-white rounded-2xl border border-cyan-100 shadow-sm p-4">
+            <p class="text-sm text-cyan-600">Pick a product on the left, or create a new one.</p>
+        </section>
+    </main>
+</div>
+
+<script type="module">
+    import { initializeApp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+    // ==========================================================================
+    //  WHO MAY EDIT THE SHOP
+    //  Add or remove addresses in this list. That is the only change needed to
+    //  give someone else access. Keep the same list in the Firestore rules.
+    // ==========================================================================
+    const ALLOWED_EMAILS = [
+        'abdelrahmanwael5101@gmail.com'
+    ];
+    // ==========================================================================
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAH2u0B-34QIoLd_cz5E7eTlu-wI_ue8IQ",
+        authDomain: "smart-home-664f4.firebaseapp.com",
+        projectId: "smart-home-664f4",
+        storageBucket: "smart-home-664f4.firebasestorage.app",
+        messagingSenderId: "145634462816",
+        appId: "1:145634462816:web:d9677908173d22b6f3c705",
+        measurementId: "G-4VK5JV8E4L"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => ['loading', 'signin-screen', 'denied-screen', 'app'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+
+    let products = [];        // rows currently in the database
+    let editing = null;       // product object being edited (or a new one)
+    let busy = false;
+
+    const CATEGORIES = [
+        'Smart Switches', 'Smart Screens', 'Smart Locks',
+        'Controllers & Gateways', 'Sensors & Safety', 'Curtain Solutions'
+    ];
+    const CATEGORIES_AR = {
+        'Smart Switches': 'مفاتيح ذكية',
+        'Smart Screens': 'شاشات ذكية',
+        'Smart Locks': 'أقفال ذكية',
+        'Controllers & Gateways': 'أجهزة تحكم وبوابات',
+        'Sensors & Safety': 'حساسات وأمان',
+        'Curtain Solutions': 'حلول الستائر'
+    };
+
+    function notice(text, kind = 'info') {
+        const el = $('notice');
+        if (!text) { el.classList.add('hidden'); return; }
+        el.textContent = text;
+        el.className = 'px-4 py-2 text-xs border-b border-cyan-100 ' + (
+            kind === 'error' ? 'bg-red-50 text-red-700' :
+            kind === 'ok' ? 'bg-emerald-50 text-emerald-700' :
+            'bg-cyan-50 text-cyan-800'
+        );
+    }
+
+    function describeError(err) {
+        const code = (err && (err.code || err.message)) || 'unknown';
+        if (String(code).includes('permission-denied')) {
+            return 'Firestore refused the change. The database rules have not been applied yet, so nothing was saved.';
+        }
+        if (String(code).includes('unavailable')) {
+            return 'The database is unreachable right now. Check the connection and try again.';
+        }
+        return 'Something went wrong: ' + code;
+    }
+
+    // ---------------------------------------------------------------- auth
+    $('signin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('signin-btn');
+        const err = $('signin-error');
+        err.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+        try {
+            await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
+        } catch (ex) {
+            const code = String((ex && ex.code) || '');
+            err.textContent = code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')
+                ? 'Wrong email or password.'
+                : code.includes('too-many-requests')
+                    ? 'Too many attempts. Wait a minute and try again.'
+                    : 'Could not sign in: ' + (code || ex.message);
+            err.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Sign in';
+        }
+    });
+
+    $('signout').addEventListener('click', () => signOut(auth));
+    $('denied-signout').addEventListener('click', () => signOut(auth));
+
+    // If the auth check is slow (weak connection, blocked storage), do not
+    // leave him staring at a spinner: show the sign-in form after a few seconds.
+    setTimeout(() => {
+        const loading = $('loading');
+        if (loading && !loading.classList.contains('hidden')) show('signin-screen');
+    }, 4000);
+
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) { show('signin-screen'); return; }
+        const email = (user.email || '').toLowerCase();
+        const allowed = ALLOWED_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email);
+        if (!allowed) {
+            $('denied-email').textContent = user.email || '(no email)';
+            show('denied-screen');
+            return;
+        }
+        $('who').textContent = user.email;
+        show('app');
+        await loadProducts();
+    });
+
+    // ------------------------------------------------------------- loading
+    async function loadProducts() {
+        notice('Reading the catalogue...');
+        try {
+            const snap = await getDocs(collection(db, 'products'));
+            products = [];
+            snap.forEach((d) => {
+                const v = d.data() || {};
+                products.push({
+                    docId: d.id,
+                    id: v.id !== undefined && v.id !== null ? v.id : d.id,
+                    name: v.name || '',
+                    nameAr: v.nameAr || '',
+                    category: v.category || '',
+                    categoryAr: v.categoryAr || '',
+                    description: v.description || '',
+                    descriptionAr: v.descriptionAr || '',
+                    wifiPrice: Number(v.wifiPrice) || 0,
+                    zigbeePrice: Number(v.zigbeePrice) || 0,
+                    oldPrice: v.oldPrice ? Number(v.oldPrice) : '',
+                    hasBoth: !!v.hasBoth,
+                    badge: v.badge || '',
+                    image: v.image || '',
+                    visible: v.visible !== false,
+                    order: Number(v.order) || 0
+                });
+            });
+            products.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
+            notice(products.length
+                ? products.length + ' products in the database.'
+                : 'The database is empty. Use "Load built-in catalogue" once to copy the 39 products from the shop page.', products.length ? 'ok' : 'info');
+        } catch (err) {
+            products = [];
+            notice(describeError(err), 'error');
+        }
+        renderList();
+    }
+
+    // ---------------------------------------------------------------- list
+    function renderList() {
+        const q = ($('search').value || '').trim().toLowerCase();
+        const rows = products.filter((p) => {
+            if (!q) return true;
+            return (p.name + ' ' + p.nameAr + ' ' + p.category).toLowerCase().includes(q);
+        });
+        $('count').textContent = q ? rows.length + ' of ' + products.length : products.length + ' products';
+        const list = $('list');
+        list.innerHTML = '';
+        if (!rows.length) {
+            list.innerHTML = '<p class="p-4 text-sm text-cyan-600">Nothing here yet.</p>';
+            return;
+        }
+        rows.forEach((p) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-center gap-3 p-2.5';
+            const img = p.image ? '<img src="' + p.image + '" alt="" class="w-12 h-12 object-contain bg-cyan-50 rounded-lg p-1">' : '<div class="w-12 h-12 bg-cyan-50 rounded-lg"></div>';
+            wrap.innerHTML = img
+                + '<button class="row-btn flex-1 text-start" data-edit="' + p.docId + '">'
+                + '<span class="block text-sm font-bold truncate">' + (p.name || '(no name)') + '</span>'
+                + '<span class="block text-xs text-cyan-600 truncate">' + (p.nameAr || '') + '</span>'
+                + '<span class="block text-xs text-cyan-500">' + Number(p.wifiPrice).toLocaleString() + ' EGP' + (p.visible ? '' : ' - hidden') + '</span>'
+                + '</button>'
+                + '<button data-toggle="' + p.docId + '" title="Show or hide on the shop" class="text-xs px-2 py-1 rounded-lg ' + (p.visible ? 'bg-emerald-50 text-emerald-700' : 'bg-cyan-100 text-cyan-500') + '">'
+                + (p.visible ? 'Shown' : 'Hidden') + '</button>';
+            list.appendChild(wrap);
+        });
+        list.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openEditor(b.getAttribute('data-edit'))));
+        list.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => toggleVisible(b.getAttribute('data-toggle'))));
+    }
+
+    async function toggleVisible(docId) {
+        const p = products.find((x) => x.docId === docId);
+        if (!p || busy) return;
+        busy = true;
+        const next = !p.visible;
+        try {
+            await setDoc(doc(db, 'products', docId), { visible: next }, { merge: true });
+            p.visible = next;
+            notice(next ? 'Shown on the shop.' : 'Hidden from the shop.', 'ok');
+        } catch (err) {
+            notice(describeError(err), 'error');
+        }
+        busy = false;
+        renderList();
+    }
+
+    // -------------------------------------------------------------- editor
+    function field(id, label, value, opts = {}) {
+        const type = opts.type || 'text';
+        const dir = opts.dir ? ' dir="' + opts.dir + '"' : '';
+        if (type === 'textarea') {
+            return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><textarea id="f-' + id + '" rows="' + (opts.rows || 3) + '" class="field"' + dir + '>' + (value == null ? '' : value) + '</textarea></div>';
+        }
+        if (type === 'checkbox') {
+            return '<label class="flex items-center gap-2 text-sm font-semibold text-cyan-800"><input id="f-' + id + '" type="checkbox"' + (value ? ' checked' : '') + ' class="w-4 h-4">' + label + '</label>';
+        }
+        if (type === 'select') {
+            return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><select id="f-' + id + '" class="field">'
+                + opts.options.map((o) => '<option value="' + o + '"' + (o === value ? ' selected' : '') + '>' + o + '</option>').join('')
+                + '</select></div>';
+        }
+        return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><input id="f-' + id + '" type="' + type + '" class="field" value="' + (value == null ? '' : String(value).replace(/"/g, '&quot;')) + '"' + dir + '></div>';
+    }
+
+    function openEditor(docId) {
+        const p = docId === 'new'
+            ? { docId: null, id: nextId(), name: '', nameAr: '', category: CATEGORIES[0], categoryAr: CATEGORIES_AR[CATEGORIES[0]], description: '', descriptionAr: '', wifiPrice: '', zigbeePrice: '', oldPrice: '', hasBoth: false, badge: '', image: '', visible: true, order: products.length + 1 }
+            : products.find((x) => x.docId === docId);
+        if (!p) return;
+        editing = p;
+        $('editor').innerHTML = ''
+            + '<div class="flex items-center justify-between gap-3 mb-4">'
+            + '  <h2 class="text-lg font-bold">' + (docId === 'new' ? 'New product' : 'Edit product') + '</h2>'
+            + '  <span class="text-xs text-cyan-500">id ' + p.id + '</span>'
+            + '</div>'
+            + '<div class="grid md:grid-cols-2 gap-3">'
+            + field('name', 'Name (English)', p.name)
+            + field('nameAr', 'Name (Arabic)', p.nameAr, { dir: 'rtl' })
+            + field('category', 'Category', p.category, { type: 'select', options: CATEGORIES })
+            + field('categoryAr', 'Category (Arabic)', p.categoryAr, { dir: 'rtl' })
+            + field('wifiPrice', 'Price (EGP)', p.wifiPrice, { type: 'number' })
+            + field('oldPrice', 'Old / crossed-out price (optional)', p.oldPrice, { type: 'number' })
+            + field('zigbeePrice', 'Zigbee price (used when a product has both versions)', p.zigbeePrice, { type: 'number' })
+            + field('badge', 'Badge on the photo (e.g. ZIGBEE/WIFI)', p.badge)
+            + '</div>'
+            + '<div class="grid md:grid-cols-2 gap-3 mt-3">'
+            + field('description', 'Description (English)', p.description, { type: 'textarea', rows: 8 })
+            + field('descriptionAr', 'Description (Arabic)', p.descriptionAr, { type: 'textarea', rows: 8, dir: 'rtl' })
+            + '</div>'
+            + '<div class="mt-3">' + field('image', 'Image address (URL, or a path inside the site such as vendor/...)', p.image) + '</div>'
+            + '<div class="flex items-center gap-3 mt-2">'
+            + '  <img id="preview" src="' + (p.image || '') + '" alt="" class="w-16 h-16 object-contain bg-cyan-50 rounded-lg p-1 border border-cyan-100">'
+            + '  <div class="flex flex-col gap-2">' + field('hasBoth', 'This product has a Zigbee version too', p.hasBoth, { type: 'checkbox' }) + field('visible', 'Visible on the shop', p.visible !== false, { type: 'checkbox' }) + '</div>'
+            + '</div>'
+            + '<div class="flex items-center gap-2 mt-5 flex-wrap">'
+            + '  <button id="save" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Save</button>'
+            + '  <button id="cancel" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-4 py-2.5 rounded-xl text-sm">Cancel</button>'
+            + (docId === 'new' ? '' : '  <button id="del" class="ms-auto bg-red-50 hover:bg-red-100 text-red-700 font-bold px-4 py-2.5 rounded-xl text-sm">Delete</button>')
+            + '</div>'
+            + '<div id="save-msg" class="mt-3 text-xs"></div>';
+
+        $('f-image').addEventListener('input', (e) => { $('preview').src = e.target.value; });
+        $('f-category').addEventListener('change', (e) => { $('f-categoryAr').value = CATEGORIES_AR[e.target.value] || ''; });
+        $('save').addEventListener('click', saveProduct);
+        $('cancel').addEventListener('click', () => { editing = null; $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or create a new one.</p>'; });
+        const del = $('del');
+        if (del) del.addEventListener('click', deleteProduct);
+    }
+
+    function nextId() {
+        const nums = products.map((p) => Number(p.id)).filter((n) => isFinite(n));
+        return nums.length ? Math.max.apply(null, nums) + 1 : 1;
+    }
+
+    function collect() {
+        return {
+            id: Number(editing.id),
+            name: $('f-name').value.trim(),
+            nameAr: $('f-nameAr').value.trim(),
+            category: $('f-category').value,
+            categoryAr: $('f-categoryAr').value.trim(),
+            description: $('f-description').value,
+            descriptionAr: $('f-descriptionAr').value,
+            wifiPrice: Number($('f-wifiPrice').value) || 0,
+            zigbeePrice: Number($('f-zigbeePrice').value) || 0,
+            oldPrice: $('f-oldPrice').value === '' ? null : Number($('f-oldPrice').value),
+            hasBoth: $('f-hasBoth').checked,
+            badge: $('f-badge').value.trim(),
+            image: $('f-image').value.trim(),
+            visible: $('f-visible').checked,
+            order: Number(editing.order) || products.length + 1,
+            updatedAt: new Date().toISOString()
+        };
+    }
+
+    async function saveProduct() {
+        if (!editing || busy) return;
+        const msg = $('save-msg');
+        const payload = collect();
+        if (!payload.name || !payload.image) {
+            msg.className = 'mt-3 text-xs text-red-600';
+            msg.textContent = 'A name and an image are needed.';
+            return;
+        }
+        busy = true;
+        msg.className = 'mt-3 text-xs text-cyan-600';
+        msg.textContent = 'Saving...';
+        try {
+            const docId = editing.docId || String(payload.id);
+            await setDoc(doc(db, 'products', docId), payload, { merge: true });
+            msg.className = 'mt-3 text-xs text-emerald-700';
+            msg.textContent = 'Saved. The shop shows this within a few seconds.';
+            await loadProducts();
+            editing = products.find((p) => p.docId === docId) || null;
+        } catch (err) {
+            msg.className = 'mt-3 text-xs text-red-600';
+            msg.textContent = describeError(err);
+        }
+        busy = false;
+    }
+
+    async function deleteProduct() {
+        if (!editing || !editing.docId || busy) return;
+        if (!confirm('Delete "' + (editing.name || 'this product') + '"? This cannot be undone.')) return;
+        busy = true;
+        try {
+            await deleteDoc(doc(db, 'products', editing.docId));
+            notice('Deleted.', 'ok');
+            editing = null;
+            $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or create a new one.</p>';
+            await loadProducts();
+        } catch (err) {
+            notice(describeError(err), 'error');
+        }
+        busy = false;
+    }
+
+    // ---------------------------------------------------------------- seed
+    $('seed').addEventListener('click', async () => {
+        if (busy) return;
+        if (!confirm('Copy the catalogue built into the shop page into the database? Existing products with the same id are overwritten.')) return;
+        busy = true;
+        notice('Reading the built-in catalogue from the shop page...');
+        try {
+            const res = await fetch('index.html', { cache: 'no-store' });
+            const text = await res.text();
+            const start = text.indexOf('let products = [') >= 0 ? text.indexOf('let products = [') : text.indexOf('const products = [');
+            if (start === -1) throw new Error('catalogue not found in index.html');
+            const from = text.indexOf('[', start);
+            const to = text.indexOf('\n];', from);
+            if (to === -1) throw new Error('catalogue end not found');
+            const arr = (new Function('return ' + text.slice(from, to + 2)))();
+            if (!Array.isArray(arr) || !arr.length) throw new Error('catalogue is empty');
+            let done = 0;
+            for (const p of arr) {
+                await setDoc(doc(db, 'products', String(p.id)), {
+                    id: Number(p.id),
+                    name: p.name || '',
+                    nameAr: p.nameAr || '',
+                    category: p.category || '',
+                    categoryAr: p.categoryAr || '',
+                    description: p.description || '',
+                    descriptionAr: p.descriptionAr || '',
+                    wifiPrice: Number(p.wifiPrice) || 0,
+                    zigbeePrice: Number(p.zigbeePrice) || 0,
+                    oldPrice: null,
+                    hasBoth: !!p.hasBoth,
+                    badge: p.badge || '',
+                    image: p.image || '',
+                    visible: true,
+                    order: Number(p.id) || done + 1,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+                done++;
+                notice('Copied ' + done + ' of ' + arr.length + ' products...');
+            }
+            notice('Done. ' + done + ' products are in the database.', 'ok');
+            await loadProducts();
+        } catch (err) {
+            notice(describeError(err), 'error');
+        }
+        busy = false;
+    });
+
+    $('add').addEventListener('click', () => openEditor('new'));
+    $('reload').addEventListener('click', loadProducts);
+    $('search').addEventListener('input', renderList);
+</script>
+</body>
+</html>
