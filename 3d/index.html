@@ -393,6 +393,16 @@ html[dir="rtl"] .backbtn svg{transform:rotate(180deg)}
 .pgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:start}
 .pg-plate{height:clamp(300px,40vw,440px);padding:26px;border-radius:24px}
 .pg-plate img{transform:scale(var(--k,1))}
+  /* suggested products under the product page: smaller cards, same style */
+  .sugwrap{margin-top:34px}
+  .sugtitle{font-size:17px;font-weight:800;margin:0 0 14px}
+  .sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media(min-width:900px){.sug{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+  .sug .card-plate{height:120px;margin:10px 10px 0}
+  .sug .pcard .nm{font-size:13px}
+  .sug .pcard .cat{font-size:11px}
+  .sug .pcard .price{font-size:12.5px}
+  .sug .pcard .addbtn{width:26px;height:26px}
 .pbadges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .pbadges .pill{
   padding:6px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink);
@@ -722,6 +732,10 @@ html.dark .was{color:#9fb9be}
           <div class="plabel" data-i18n="specsTitle">المواصفات والتفاصيل</div>
           <div class="pdesc" id="pgDesc">—</div>
         </div>
+      </div>
+      <div class="sugwrap" id="pgSugWrap" hidden>
+        <h2 class="sugtitle" id="pgSugTitle">منتجات مقترحة</h2>
+        <div class="sug" id="pgSug"></div>
       </div>
     </div>
   </div>
@@ -1131,6 +1145,20 @@ html.dark .was{color:#9fb9be}
   function renderAll(){ renderChips(); renderGrid(); renderStats(); renderShowcase(); renderCart(); renderPayNumbers(); }
 
   /* ---------------- product page ---------------- */
+  /* suggested products: same category first, current one left out */
+  function renderSuggest(p){
+    var wrap = $('#pgSugWrap'), grid = $('#pgSug');
+    if (!wrap || !grid) return;
+    var same = PRODUCTS.filter(function(x){ return String(x.id) !== String(p.id) && x.category === p.category; });
+    var rest = PRODUCTS.filter(function(x){ return String(x.id) !== String(p.id) && x.category !== p.category; });
+    var picks = same.concat(rest).slice(0, 4);
+    if (!picks.length){ wrap.hidden = true; grid.innerHTML = ''; return; }
+    $('#pgSugTitle').textContent = L('منتجات مقترحة', 'Suggested products');
+    grid.innerHTML = picks.map(cardHTML).join('');
+    bindCards();
+    wrap.hidden = false;
+  }
+
   function renderProductPage(id){
     var p = findP(id);
     if (!p) return;
@@ -1142,6 +1170,7 @@ html.dark .was{color:#9fb9be}
     $('#pgName').textContent = pName(p);
     $('#pgCat').textContent = pCat(p);
     $('#pgPrice').textContent = cur(pPrice(p, conn));
+    renderSuggest(p);
     var was = wasPrice(p, conn);
     $('#pgWas').textContent = was ? fmt(was) : '';
     $('#pgWasU').textContent = was ? (state.lang === 'ar' ? 'جنيه' : 'EGP') : '';
