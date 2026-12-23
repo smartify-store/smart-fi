@@ -392,7 +392,8 @@ html[dir="rtl"] .backbtn svg{transform:rotate(180deg)}
 .crumb b{color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw}
 .pgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:start}
 .pg-plate{height:clamp(300px,40vw,440px);padding:26px;border-radius:24px}
-.pg-plate img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(var(--k,1))}
+.pg-plate{overflow:hidden}
+  .pg-plate img{max-width:100% !important;max-height:100% !important;width:auto !important;height:auto !important;object-fit:contain !important;transform:scale(var(--k,1))}
   /* suggested products under the product page: smaller cards, same style */
   .sugwrap{margin-top:34px}
   .sugtitle{font-size:17px;font-weight:800;margin:0 0 14px}
