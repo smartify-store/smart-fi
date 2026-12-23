@@ -1850,8 +1850,22 @@ html.dark .was{color:#9fb9be}
       var authRef = null;
       /* the order number is the document id, so the owner can find and sort by it,
          and a retry overwrites the same document instead of adding a duplicate */
+      /* Firestore rejects a write that carries an undefined value, so drop those
+         keys before the document is built (the map pin leaves some empty). */
+      function cleanForFirestore(v){
+        if (Array.isArray(v)) return v.map(cleanForFirestore);
+        if (v && typeof v === 'object') {
+          var out = {};
+          Object.keys(v).forEach(function(k){
+            if (v[k] !== undefined) out[k] = cleanForFirestore(v[k]);
+          });
+          return out;
+        }
+        return v;
+      }
       window.__fbAddOrder = async function(order){
-        var payload = Object.assign({}, order, { createdAt: fsMod.serverTimestamp() });
+        var payload = cleanForFirestore(Object.assign({}, order));
+        payload.createdAt = fsMod.serverTimestamp();
         var orderRef = fsMod.doc(db, 'orders', order.orderId);
         var timed = function(promise){
           return Promise.race([
