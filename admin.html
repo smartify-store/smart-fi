@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SMART-FI - Control</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#06b6d4">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%2306b6d4%27/%3E%3Cpath d=%27M50 18L18 44v38h18V60h28v22h18V44L50 18Z%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%278%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+    <script type="importmap">
+    {
+        "imports": {
+            "firebase-app.js": "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js"
+        }
+    }
+    </script>
+    <script src="vendor/cdn.tailwindcss.com/index.js"></script>
+    <link href="vendor/fonts.googleapis.com/css2__q_d208727e84.css" rel="stylesheet">
+    <link rel="stylesheet" href="vendor/cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
+        .field { width: 100%; border: 1px solid #cffafe; border-radius: .65rem; padding: .55rem .7rem; font-size: .875rem; color: #083344; background: #fff; }
+        .field:focus { outline: none; border-color: #0891b2; box-shadow: 0 0 0 3px rgba(8,145,178,.12); }
+        .lbl { display: block; font-size: .68rem; font-weight: 700; color: #0e7490; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .25rem; }
+        .row-btn { width: 100%; text-align: start; }
+        .tab-on { background: #fff; color: #083344; }
+    </style>
+</head>
+<body class="bg-cyan-50 text-cyan-950">
+
+<div id="loading" class="min-h-screen flex items-center justify-center">
+    <div class="text-center">
+        <i class="fa-solid fa-spinner fa-spin text-2xl text-cyan-600"></i>
+        <p class="mt-3 text-sm text-cyan-700">Loading...</p>
+    </div>
+</div>
+
+<!-- Sign in -->
+<div id="signin-screen" class="hidden min-h-screen flex items-center justify-center px-4 bg-cyan-50">
+    <div class="w-full max-w-sm">
+        <div class="flex items-center gap-3 mb-5 justify-center">
+            <div class="w-11 h-11 bg-cyan-950 rounded-xl flex items-center justify-center text-white">
+                <i class="fa-solid fa-house-signal"></i>
+            </div>
+            <div>
+                <div class="text-lg font-bold tracking-tight">SMART<span class="text-cyan-500">FI</span></div>
+                <div class="text-[10px] text-cyan-600 font-semibold tracking-wider uppercase">Control panel</div>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-xl border border-cyan-100 p-6">
+            <p class="text-xs text-cyan-600 mb-4">Sign in with the shop owner account to edit products and settings.</p>
+            <form id="signin-form" class="space-y-3">
+                <div>
+                    <label class="lbl" for="email">Email</label>
+                    <input id="email" type="email" class="field" autocomplete="username" required>
+                </div>
+                <div>
+                    <label class="lbl" for="password">Password</label>
+                    <input id="password" type="password" class="field" autocomplete="current-password" required>
+                </div>
+                <div id="signin-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
+                <button id="signin-btn" type="submit" class="w-full bg-cyan-950 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-cyan-900 disabled:opacity-60">Sign in</button>
+            </form>
+            <a href="/" class="mt-4 block text-center text-xs text-cyan-600 hover:underline">Back to the shop</a>
+        </div>
+    </div>
+</div>
+
+<!-- Not allowed -->
+<div id="denied-screen" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-cyan-100 p-6 text-center">
+        <i class="fa-solid fa-lock text-3xl text-cyan-500"></i>
+        <h1 class="text-lg font-bold mt-3">This account cannot open the control page</h1>
+        <p class="text-sm text-cyan-700 mt-2">You are signed in as <span id="denied-email" class="font-bold"></span>. Only the addresses listed in <code class="bg-cyan-50 px-1 rounded">ALLOWED_EMAILS</code> can edit the shop.</p>
+        <p class="text-xs text-cyan-500 mt-3">If this is your shop: add this address to <code class="bg-cyan-50 px-1 rounded">ALLOWED_EMAILS</code> at the top of admin.html, add the same address to the Firestore rules, then reload this page.</p>
+        <button id="denied-signout" class="mt-5 bg-cyan-950 text-white font-bold py-2 px-4 rounded-xl text-sm">Sign out</button>
+    </div>
+</div>
+
+<!-- App -->
+<div id="app" class="hidden min-h-screen flex flex-col">
+    <header class="bg-cyan-950 text-white">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-cyan-950">
+                    <i class="fa-solid fa-house-signal"></i>
+                </div>
+                <div>
+                    <div class="text-lg font-bold tracking-tight leading-tight">SMART<span class="text-cyan-300">FI</span></div>
+                    <div class="text-[10px] text-cyan-300 font-semibold tracking-wider uppercase">Control panel</div>
+                </div>
+                <a href="/" target="_blank" class="ms-2 text-xs bg-cyan-800 hover:bg-cyan-700 px-2.5 py-1.5 rounded-lg">
+                    <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Open the shop
+                </a>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+                <span id="who" class="text-cyan-200"></span>
+                <button id="signout" class="bg-white text-cyan-950 font-bold px-3 py-1.5 rounded-lg">Sign out</button>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+            <button data-tab="orders" class="tab tab-on text-sm font-bold px-4 py-2.5 rounded-t-xl whitespace-nowrap">الطلبات <span id="orders-tab-count" class="text-[11px] font-semibold opacity-70"></span></button>
+            <button data-tab="products" class="tab text-sm font-bold px-4 py-2.5 rounded-t-xl text-cyan-200 whitespace-nowrap">Products</button>
+            <button data-tab="settings" class="tab text-sm font-bold px-4 py-2.5 rounded-t-xl text-cyan-200 whitespace-nowrap">Shop settings</button>
+        </div>
+    </header>
+
+    <div id="notice" class="hidden px-4 py-2 text-xs"></div>
+
+    <!-- Orders tab -->
+    <div id="tab-orders" class="flex-1" dir="rtl">
+        <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-2 flex-wrap">
+            <input id="order-search" type="search" placeholder="ابحث برقم الأوردر أو اسم العميل..." class="field max-w-xs">
+            <span id="orders-count" class="text-xs text-cyan-600"></span>
+            <div class="flex-1"></div>
+            <span id="orders-live" class="text-[11px] text-emerald-600"></span>
+            <button id="orders-select" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-square-check ml-1"></i> تحديد
+            </button>
+            <button id="orders-reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-rotate ml-1"></i> تحديث
+            </button>
+        </div>
+        <div id="orders-selectbar" class="hidden bg-cyan-50 border-b border-cyan-100 px-4 py-2 flex items-center gap-2 flex-wrap">
+            <span id="sel-count" class="text-xs font-bold text-cyan-900">مفيش حاجة محددة</span>
+            <button id="sel-all" class="text-xs bg-white border border-cyan-200 text-cyan-800 font-bold px-2.5 py-1.5 rounded-lg">تحديد الكل</button>
+            <button id="sel-none" class="text-xs bg-white border border-cyan-200 text-cyan-800 font-bold px-2.5 py-1.5 rounded-lg">إلغاء التحديد</button>
+            <div class="flex-1"></div>
+            <button id="sel-delete" class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-trash ml-1"></i> حذف المحدد
+            </button>
+            <button id="sel-exit" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">خروج</button>
+        </div>
+        <div id="orders-error" class="hidden mx-4 mt-3 text-xs rounded-xl px-3 py-2 border"></div>
+        <main class="max-w-7xl mx-auto w-full p-4">
+            <div id="orders-list" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start"></div>
+            <p id="orders-empty" class="hidden text-sm text-cyan-600 text-center py-10">مفيش أوردرات لسه.</p>
+        </main>
+    </div>
+
+    <!-- Delete confirmation -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-cyan-950/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5" dir="rtl">
+            <h3 class="text-base font-bold text-cyan-950"><i class="fa-solid fa-triangle-exclamation text-red-600 ml-1"></i> تأكيد الحذف</h3>
+            <p id="confirm-text" class="text-sm text-cyan-700 mt-2 leading-relaxed"></p>
+            <p class="text-[11px] text-cyan-500 mt-2">الحذف نهائي ومش بيتشال من الداتابيز تاني.</p>
+            <div class="flex items-center gap-2 mt-4 justify-end">
+                <button id="confirm-cancel" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">إلغاء</button>
+                <button id="confirm-ok" class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-lg">
+                    <i class="fa-solid fa-trash ml-1"></i> احذف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products tab -->
+    <div id="tab-products" class="hidden flex-1">
+        <div class="bg-white border-b border-cyan-100 px-4 py-3 flex items-center gap-2 flex-wrap">
+            <input id="search" type="search" placeholder="Search by name..." class="field max-w-xs">
+            <span id="count" class="text-xs text-cyan-600"></span>
+            <div class="flex-1"></div>
+            <button id="add" class="text-xs bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-plus mr-1"></i> New product
+            </button>
+            <button id="seed" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg" title="Copies the catalogue built into index.html into the database. Use once.">
+                <i class="fa-solid fa-database mr-1"></i> Load built-in catalogue
+            </button>
+            <button id="reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-rotate mr-1"></i> Reload
+            </button>
+        </div>
+        <main class="max-w-7xl mx-auto w-full grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-4 p-4 items-start">
+            <section class="bg-white rounded-2xl border border-cyan-100 shadow-sm overflow-hidden">
+                <div id="list" class="max-h-[70vh] overflow-y-auto divide-y divide-cyan-50"></div>
+            </section>
+            <section id="editor" class="bg-white rounded-2xl border border-cyan-100 shadow-sm p-4">
+                <p class="text-sm text-cyan-600">Pick a product on the left, or press "New product".</p>
+            </section>
+        </main>
+    </div>
+
+    <!-- Settings tab -->
+    <div id="tab-settings" class="hidden flex-1">
+        <div class="max-w-4xl mx-auto w-full p-4">
+            <div class="bg-white rounded-2xl border border-cyan-100 shadow-sm p-5">
+                <h2 class="text-lg font-bold">Shop settings</h2>
+                <p class="text-xs text-cyan-600 mt-1 mb-4">These values show on every page of the shop. Leave a field empty to keep the built-in text.</p>
+
+                <h3 class="text-sm font-bold text-cyan-800 mt-4 mb-2"><i class="fa-solid fa-wallet mr-1"></i> Payment and WhatsApp numbers</h3>
+                <div class="grid md:grid-cols-3 gap-3">
+                    <div><label class="lbl" for="s-vodafoneNumber">Vodafone Cash number</label><input id="s-vodafoneNumber" class="field" inputmode="tel"></div>
+                    <div><label class="lbl" for="s-instapayNumber">InstaPay number</label><input id="s-instapayNumber" class="field" inputmode="tel"></div>
+                    <div><label class="lbl" for="s-whatsappNumber">WhatsApp order number</label><input id="s-whatsappNumber" class="field" inputmode="tel"></div>
+                </div>
+                <p class="text-[11px] text-cyan-500 mt-1">Orders open WhatsApp on this number. Type it with the 0 in front, as on the phone.</p>
+
+                <h3 class="text-sm font-bold text-cyan-800 mt-5 mb-2"><i class="fa-solid fa-store mr-1"></i> Names and text</h3>
+                <div class="grid md:grid-cols-2 gap-3">
+                    <div><label class="lbl" for="s-storeName">Store name (English)</label><input id="s-storeName" class="field"></div>
+                    <div><label class="lbl" for="s-storeNameAr">Store name (Arabic)</label><input id="s-storeNameAr" class="field" dir="rtl"></div>
+                    <div><label class="lbl" for="s-tagline">Line under the name (English)</label><input id="s-tagline" class="field"></div>
+                    <div><label class="lbl" for="s-taglineAr">Line under the name (Arabic)</label><input id="s-taglineAr" class="field" dir="rtl"></div>
+                    <div><label class="lbl" for="s-heroTitle">Home page title (English)</label><input id="s-heroTitle" class="field"></div>
+                    <div><label class="lbl" for="s-heroTitleAr">Home page title (Arabic)</label><input id="s-heroTitleAr" class="field" dir="rtl"></div>
+                    <div><label class="lbl" for="s-heroSubtitle">Home page line under the title (English)</label><input id="s-heroSubtitle" class="field"></div>
+                    <div><label class="lbl" for="s-heroSubtitleAr">Home page line under the title (Arabic)</label><input id="s-heroSubtitleAr" class="field" dir="rtl"></div>
+                    <div class="md:col-span-2"><label class="lbl" for="s-footerNote">Footer line (English)</label><textarea id="s-footerNote" rows="2" class="field"></textarea></div>
+                    <div class="md:col-span-2"><label class="lbl" for="s-footerNoteAr">Footer line (Arabic)</label><textarea id="s-footerNoteAr" rows="2" class="field" dir="rtl"></textarea></div>
+                </div>
+
+                <div class="flex items-center gap-2 mt-5">
+                    <button id="save-settings" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Save settings</button>
+                    <button id="reload-settings" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-4 py-2.5 rounded-xl text-sm">Reload</button>
+                    <span id="settings-msg" class="text-xs"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, onSnapshot,
+        updateDoc, deleteField, serverTimestamp, writeBatch } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+    // ==========================================================================
+    //  WHO MAY EDIT THE SHOP
+    //  Add or remove addresses in this list. That is the only change needed to
+    //  give someone else access. The same list lives in index.html and in the
+    //  Firestore rules.
+    // ==========================================================================
+    const ALLOWED_EMAILS = [
+        'abdelrahmanwael5101@gmail.com'
+    ];
+    // ==========================================================================
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAH2u0B-34QIoLd_cz5E7eTlu-wI_ue8IQ",
+        authDomain: "smart-home-664f4.firebaseapp.com",
+        projectId: "smart-home-664f4",
+        storageBucket: "smart-home-664f4.firebasestorage.app",
+        messagingSenderId: "145634462816",
+        appId: "1:145634462816:web:d9677908173d22b6f3c705",
+        measurementId: "G-4VK5JV8E4L"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => ['loading', 'signin-screen', 'denied-screen', 'app'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+
+    let products = [];
+    let editing = null;
+    let busy = false;
+
+    const CATEGORIES = [
+        'Smart Switches', 'Smart Screens', 'Smart Locks',
+        'Controllers & Gateways', 'Sensors & Safety', 'Curtain Solutions'
+    ];
+    const CATEGORIES_AR = {
+        'Smart Switches': 'مفاتيح ذكية',
+        'Smart Screens': 'شاشات ذكية',
+        'Smart Locks': 'أقفال ذكية',
+        'Controllers & Gateways': 'أجهزة تحكم وبوابات',
+        'Sensors & Safety': 'حساسات وأمان',
+        'Curtain Solutions': 'حلول الستائر'
+    };
+
+    // ------------------------------------------------------------ helpers
+    // "١٢٬٥٠٠ جنيه" and "12,500 EGP" both become 12500.
+    function toNumber(value) {
+        if (typeof value === 'number') return isFinite(value) ? value : 0;
+        if (value === null || value === undefined) return 0;
+        const digits = '٠١٢٣٤٥٦٧٨٩';
+        const digitsFa = '۰۱۲۳۴۵۶۷۸۹';
+        let text = String(value).trim();
+        text = text.replace(/[٠-٩]/g, (d) => digits.indexOf(d))
+                   .replace(/[۰-۹]/g, (d) => digitsFa.indexOf(d))
+                   .replace(/٫/g, '.')
+                   .replace(/[\u066C,\s]/g, '')
+                   .replace(/[^0-9.]/g, '');
+        const n = parseFloat(text);
+        return isFinite(n) ? n : 0;
+    }
+
+    // Keeps a phone number as text so a leading 0 survives.
+    function toPhoneText(value) {
+        const digits = '٠١٢٣٤٥٦٧٨٩';
+        return String(value == null ? '' : value).trim()
+            .replace(/[٠-٩]/g, (d) => digits.indexOf(d))
+            .replace(/[^0-9+]/g, '');
+    }
+
+    function notice(text, kind = 'info') {
+        const el = $('notice');
+        if (!text) { el.classList.add('hidden'); return; }
+        el.textContent = text;
+        el.className = 'px-4 py-2 text-xs ' + (
+            kind === 'error' ? 'bg-red-50 text-red-700' :
+            kind === 'ok' ? 'bg-emerald-50 text-emerald-700' :
+            'bg-cyan-50 text-cyan-800'
+        );
+    }
+
+    function describeError(err) {
+        const code = String((err && (err.code || err.message)) || 'unknown');
+        if (code.includes('permission-denied')) {
+            return 'The database refused the change, so nothing was saved. The Firestore rules have not been applied yet.';
+        }
+        if (code.includes('unavailable')) {
+            return 'The database is unreachable right now. Check the connection and try again.';
+        }
+        return 'Something went wrong: ' + code;
+    }
+
+    // --------------------------------------------------------------- auth
+    $('signin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('signin-btn');
+        const err = $('signin-error');
+        err.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+        try {
+            await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
+        } catch (ex) {
+            const code = String((ex && ex.code) || '');
+            err.textContent = code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')
+                ? 'Wrong email or password.'
+                : code.includes('too-many-requests')
+                    ? 'Too many attempts. Wait a minute and try again.'
+                    : 'Could not sign in: ' + (code || ex.message);
+            err.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Sign in';
+        }
+    });
+
+    $('signout').addEventListener('click', () => { stopOrders(); signOut(auth); });
+    $('denied-signout').addEventListener('click', () => signOut(auth));
+
+    // If the auth check is slow, do not leave him on a spinner.
+    setTimeout(() => {
+        const loading = $('loading');
+        if (loading && !loading.classList.contains('hidden')) show('signin-screen');
+    }, 4000);
+
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) { stopOrders(); show('signin-screen'); return; }
+        const email = (user.email || '').toLowerCase();
+        if (!ALLOWED_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email)) {
+            $('denied-email').textContent = user.email || '(no email)';
+            show('denied-screen');
+            return;
+        }
+        $('who').textContent = user.email;
+        show('app');
+        startOrders();
+        await loadProducts();
+        await loadSettings();
+        if (!products.length) {
+            notice('The database was empty, so the 39 products built into the shop page are being copied in now.');
+            await seedFromBuiltIn(true);
+        }
+    });
+
+    // --------------------------------------------------------------- tabs
+    document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+        const tab = b.getAttribute('data-tab');
+        document.querySelectorAll('.tab').forEach((x) => {
+            const on = x === b;
+            x.classList.toggle('tab-on', on);
+            x.classList.toggle('text-cyan-200', !on);
+        });
+        $('tab-orders').classList.toggle('hidden', tab !== 'orders');
+        $('tab-products').classList.toggle('hidden', tab !== 'products');
+        $('tab-settings').classList.toggle('hidden', tab !== 'settings');
+    }));
+
+    // ------------------------------------------------------------ products
+    function onProductsTab() {
+        return !$('tab-products').classList.contains('hidden');
+    }
+
+    async function loadProducts() {
+        if (onProductsTab()) notice('Reading the catalogue...');
+        try {
+            const snap = await getDocs(collection(db, 'products'));
+            products = [];
+            snap.forEach((d) => {
+                const v = d.data() || {};
+                const images = Array.isArray(v.images) && v.images.length ? v.images : (v.image ? [v.image] : []);
+                products.push({
+                    docId: d.id,
+                    id: v.id !== undefined && v.id !== null ? v.id : d.id,
+                    name: v.name || '',
+                    nameAr: v.nameAr || '',
+                    category: v.category || '',
+                    categoryAr: v.categoryAr || '',
+                    description: v.description || '',
+                    descriptionAr: v.descriptionAr || '',
+                    wifiPrice: toNumber(v.wifiPrice),
+                    zigbeePrice: toNumber(v.zigbeePrice),
+                    oldPrice: toNumber(v.oldPrice) || '',
+                    hasBoth: !!v.hasBoth,
+                    badge: v.badge || '',
+                    image: images[0] || '',
+                    images: images,
+                    visible: v.visible !== false,
+                    order: toNumber(v.order)
+                });
+            });
+            products.sort((a, b) => (a.order - b.order) || (Number(a.id) - Number(b.id)));
+            if (products.length) {
+                if (onProductsTab()) notice(products.length + ' products in the database.', 'ok');
+            } else {
+                notice('The database is empty. Press "Load built-in catalogue" once to copy the 39 products from the shop page.', 'info');
+            }
+        } catch (err) {
+            products = [];
+            notice(describeError(err), 'error');
+        }
+        renderList();
+    }
+
+    function renderList() {
+        const q = ($('search').value || '').trim().toLowerCase();
+        const rows = products.filter((p) => !q || (p.name + ' ' + p.nameAr + ' ' + p.category).toLowerCase().includes(q));
+        $('count').textContent = q ? rows.length + ' of ' + products.length : products.length + ' products';
+        const list = $('list');
+        list.innerHTML = '';
+        if (!rows.length) {
+            list.innerHTML = '<p class="p-4 text-sm text-cyan-600">Nothing here yet.</p>';
+            return;
+        }
+        rows.forEach((p) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-center gap-3 p-2.5';
+            const img = p.image
+                ? '<img src="' + p.image + '" alt="" class="w-12 h-12 object-contain bg-cyan-50 rounded-lg p-1">'
+                : '<div class="w-12 h-12 bg-cyan-50 rounded-lg"></div>';
+            wrap.innerHTML = img
+                + '<button class="row-btn flex-1 text-start" data-edit="' + p.docId + '">'
+                + '<span class="block text-sm font-bold truncate">' + (p.name || '(no name)') + '</span>'
+                + '<span class="block text-xs text-cyan-600 truncate">' + (p.nameAr || '') + '</span>'
+                + '<span class="block text-xs text-cyan-500">' + Number(p.wifiPrice).toLocaleString() + ' EGP' + (p.visible ? '' : ' - hidden') + '</span>'
+                + '</button>'
+                + '<button data-toggle="' + p.docId + '" title="Show or hide on the shop" class="text-xs px-2 py-1 rounded-lg ' + (p.visible ? 'bg-emerald-50 text-emerald-700' : 'bg-cyan-100 text-cyan-500') + '">'
+                + (p.visible ? 'Shown' : 'Hidden') + '</button>';
+            list.appendChild(wrap);
+        });
+        list.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openEditor(b.getAttribute('data-edit'))));
+        list.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => toggleVisible(b.getAttribute('data-toggle'))));
+    }
+
+    async function toggleVisible(docId) {
+        const p = products.find((x) => x.docId === docId);
+        if (!p || busy) return;
+        busy = true;
+        const next = !p.visible;
+        try {
+            await setDoc(doc(db, 'products', docId), { visible: next }, { merge: true });
+            p.visible = next;
+            notice(next ? 'Shown on the shop.' : 'Hidden from the shop.', 'ok');
+        } catch (err) {
+            notice(describeError(err), 'error');
+        }
+        busy = false;
+        renderList();
+    }
+
+    // ------------------------------------------------------------- editor
+    function field(id, label, value, opts = {}) {
+        const type = opts.type || 'text';
+        const dir = opts.dir ? ' dir="' + opts.dir + '"' : '';
+        if (type === 'textarea') {
+            return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><textarea id="f-' + id + '" rows="' + (opts.rows || 3) + '" class="field"' + dir + '>' + (value == null ? '' : value) + '</textarea></div>';
+        }
+        if (type === 'checkbox') {
+            return '<label class="flex items-center gap-2 text-sm font-semibold text-cyan-800"><input id="f-' + id + '" type="checkbox"' + (value ? ' checked' : '') + ' class="w-4 h-4">' + label + '</label>';
+        }
+        if (type === 'select') {
+            return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><select id="f-' + id + '" class="field">'
+                + opts.options.map((o) => '<option value="' + o + '"' + (o === value ? ' selected' : '') + '>' + o + '</option>').join('')
+                + '</select></div>';
+        }
+        return '<div><label class="lbl" for="f-' + id + '">' + label + '</label><input id="f-' + id + '" type="' + type + '" class="field" value="' + (value == null ? '' : String(value).replace(/"/g, '&quot;')) + '"' + dir + '></div>';
+    }
+
+    function nextId() {
+        const nums = products.map((p) => Number(p.id)).filter((n) => isFinite(n));
+        return nums.length ? Math.max.apply(null, nums) + 1 : 1;
+    }
+
+    function openEditor(docId) {
+        const isNew = docId === 'new';
+        const p = isNew
+            ? {
+                docId: null, id: nextId(), name: '', nameAr: '', category: CATEGORIES[0],
+                categoryAr: CATEGORIES_AR[CATEGORIES[0]], description: '', descriptionAr: '',
+                wifiPrice: '', zigbeePrice: '', oldPrice: '', hasBoth: false, badge: '',
+                image: '', images: [], visible: true, order: products.length + 1
+            }
+            : products.find((x) => x.docId === docId);
+        if (!p) return;
+        editing = p;
+        $('editor').innerHTML = ''
+            + '<div class="flex items-center justify-between gap-3 mb-4">'
+            + '  <h2 class="text-lg font-bold">' + (isNew ? 'New product' : 'Edit product') + '</h2>'
+            + '  <span class="text-xs text-cyan-500">id ' + p.id + '</span>'
+            + '</div>'
+            + '<div class="mb-4 p-3 rounded-xl border border-cyan-100 bg-cyan-50/40 flex items-center gap-3">'
+            + '  <img id="card-preview-img" src="' + (p.image || '') + '" alt="" class="w-16 h-16 object-contain bg-white rounded-lg p-1 border border-cyan-100">'
+            + '  <div class="min-w-0">'
+            + '    <div class="text-[10px] font-bold text-cyan-500 uppercase tracking-wider">Preview on the shop</div>'
+            + '    <div id="card-preview-name" class="text-sm font-bold truncate">' + (p.name || 'Product name') + '</div>'
+            + '    <div id="card-preview-price" class="text-sm text-cyan-700 font-bold">' + (p.wifiPrice === '' ? 'Price' : Number(toNumber(p.wifiPrice)).toLocaleString() + ' EGP') + '</div>'
+            + '  </div>'
+            + '</div>'
+            + '<div class="grid md:grid-cols-2 gap-3">'
+            + field('name', 'Name (English)', p.name)
+            + field('nameAr', 'Name (Arabic)', p.nameAr, { dir: 'rtl' })
+            + field('category', 'Category', p.category, { type: 'select', options: CATEGORIES })
+            + field('categoryAr', 'Category (Arabic)', p.categoryAr, { dir: 'rtl' })
+            + field('wifiPrice', 'Price (EGP)', p.wifiPrice)
+            + field('oldPrice', 'السعر قبل الخصم (اختياري) - Price before discount (optional, struck through)', p.oldPrice)
+            + field('zigbeePrice', 'Zigbee price (only when a product has both versions)', p.zigbeePrice)
+            + field('badge', 'Badge on the photo (e.g. ZIGBEE/WIFI)', p.badge)
+            + '</div>'
+            + '<div class="grid md:grid-cols-2 gap-3 mt-3">'
+            + field('description', 'Description (English)', p.description, { type: 'textarea', rows: 8 })
+            + field('descriptionAr', 'Description (Arabic)', p.descriptionAr, { type: 'textarea', rows: 8, dir: 'rtl' })
+            + '</div>'
+            + '<div class="mt-3">'
+            + field('images', 'Images - one address per line. The first one is the photo on the card.', (p.images && p.images.length ? p.images : (p.image ? [p.image] : [])).join('\n'), { type: 'textarea', rows: 3 })
+            + '</div>'
+            + '<div class="flex items-center gap-4 mt-2">'
+            + field('hasBoth', 'This product has a Zigbee version too', p.hasBoth, { type: 'checkbox' })
+            + field('visible', 'Visible on the shop', p.visible !== false, { type: 'checkbox' })
+            + '</div>'
+            + '<div class="flex items-center gap-2 mt-5 flex-wrap">'
+            + '  <button id="save" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">Save</button>'
+            + '  <button id="cancel" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-4 py-2.5 rounded-xl text-sm">Cancel</button>'
+            + (isNew ? '' : '  <button id="del" class="ms-auto bg-red-50 hover:bg-red-100 text-red-700 font-bold px-4 py-2.5 rounded-xl text-sm">Delete</button>')
+            + '</div>'
+            + '<div id="save-msg" class="mt-3 text-xs"></div>';
+
+        $('f-images').addEventListener('input', (e) => {
+            const first = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
+            $('card-preview-img').src = first;
+        });
+        $('f-name').addEventListener('input', (e) => { $('card-preview-name').textContent = e.target.value || 'Product name'; });
+        $('f-wifiPrice').addEventListener('input', (e) => {
+            const n = toNumber(e.target.value);
+            $('card-preview-price').textContent = n ? n.toLocaleString() + ' EGP' : 'Price';
+        });
+        $('f-category').addEventListener('change', (e) => { $('f-categoryAr').value = CATEGORIES_AR[e.target.value] || ''; });
+        $('save').addEventListener('click', saveProduct);
+        $('cancel').addEventListener('click', () => { editing = null; $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or press "New product".</p>'; });
+        if ($('del')) $('del').addEventListener('click', deleteProduct);
+    }
+
+    function collect() {
+        const images = $('f-images').value.split('\n').map((x) => x.trim()).filter(Boolean);
+        return {
+            id: Number(editing.id),
+            name: $('f-name').value.trim(),
+            nameAr: $('f-nameAr').value.trim(),
+            category: $('f-category').value,
+            categoryAr: $('f-categoryAr').value.trim(),
+            description: $('f-description').value,
+            descriptionAr: $('f-descriptionAr').value,
+            wifiPrice: toNumber($('f-wifiPrice').value),
+            zigbeePrice: toNumber($('f-zigbeePrice').value),
+            oldPrice: toNumber($('f-oldPrice').value) || null,
+            hasBoth: $('f-hasBoth').checked,
+            badge: $('f-badge').value.trim(),
+            image: images[0] || '',
+            images: images,
+            visible: $('f-visible').checked,
+            order: Number(editing.order) || products.length + 1,
+            updatedAt: new Date().toISOString()
+        };
+    }
+
+    async function saveProduct() {
+        if (!editing || busy) return;
+        if (!products.length) {
+            const seeded = await seedFromBuiltIn(true);
+            if (!seeded) return;
+            editing = products.find((p) => String(p.id) === String(editing.id)) || editing;
+        }
+        const msg = $('save-msg');
+        const payload = collect();
+        // A crossed-out price only makes sense above the live price.
+        const live = Number(payload.wifiPrice) || 0;
+        if (payload.oldPrice !== null && !(payload.oldPrice > live)) {
+            msg.className = 'mt-3 text-xs text-red-600';
+            msg.textContent = 'السعر قبل الخصم لازم يكون أعلى من سعر البيع (' + live.toLocaleString() + ' جنيه). امسح الخانة لو مفيش خصم.';
+            return;
+        }
+        if (!payload.name || !payload.image) {
+            msg.className = 'mt-3 text-xs text-red-600';
+            msg.textContent = 'A name and at least one image are needed.';
+            return;
+        }
+        busy = true;
+        msg.className = 'mt-3 text-xs text-cyan-600';
+        msg.textContent = 'Saving...';
+        try {
+            const docId = editing.docId || String(payload.id);
+            await setDoc(doc(db, 'products', docId), payload, { merge: true });
+            msg.className = 'mt-3 text-xs text-emerald-700';
+            msg.textContent = 'Saved. The shop shows this within a few seconds.';
+            await loadProducts();
+            editing = products.find((p) => p.docId === docId) || null;
+        } catch (err) {
+            msg.className = 'mt-3 text-xs text-red-600';
+            msg.textContent = describeError(err);
+        }
+        busy = false;
+    }
+
+    async function deleteProduct() {
+        if (!editing || !editing.docId || busy) return;
+        if (!confirm('Delete "' + (editing.name || 'this product') + '"? This cannot be undone.')) return;
+        busy = true;
+        try {
+            await deleteDoc(doc(db, 'products', editing.docId));
+            notice('Deleted.', 'ok');
+            editing = null;
+            $('editor').innerHTML = '<p class="text-sm text-cyan-600">Pick a product on the left, or press "New product".</p>';
+            await loadProducts();
+        } catch (err) {
+            notice(describeError(err), 'error');
+        }
+        busy = false;
+    }
+
+    // ------------------------------------------------------------ settings
+    const SETTING_FIELDS = ['vodafoneNumber', 'instapayNumber', 'whatsappNumber', 'storeName', 'storeNameAr',
+        'tagline', 'taglineAr', 'heroTitle', 'heroTitleAr', 'heroSubtitle', 'heroSubtitleAr', 'footerNote', 'footerNoteAr'];
+
+    async function loadSettings() {
+        try {
+            const snap = await getDoc(doc(db, 'settings', 'site'));
+            const data = snap.exists() ? (snap.data() || {}) : {};
+            SETTING_FIELDS.forEach((f) => { $('s-' + f).value = data[f] == null ? '' : data[f]; });
+        } catch (err) {
+            $('settings-msg').className = 'text-xs text-red-600';
+            $('settings-msg').textContent = describeError(err);
+        }
+    }
+
+    $('reload-settings').addEventListener('click', loadSettings);
+    $('save-settings').addEventListener('click', async () => {
+        const msg = $('settings-msg');
+        const payload = {};
+        SETTING_FIELDS.forEach((f) => {
+            const raw = $('s-' + f).value;
+            payload[f] = /Number$/.test(f) ? toPhoneText(raw) : raw.trim();
+        });
+        busy = true;
+        msg.className = 'text-xs text-cyan-600';
+        msg.textContent = 'Saving...';
+        try {
+            await setDoc(doc(db, 'settings', 'site'), payload, { merge: true });
+            msg.className = 'text-xs text-emerald-700';
+            msg.textContent = 'Saved. The shop uses these numbers and texts from the next page load.';
+        } catch (err) {
+            msg.className = 'text-xs text-red-600';
+            msg.textContent = describeError(err);
+        }
+        busy = false;
+    });
+
+
+    // -------------------------------------------------------------- orders
+    // Read-only screen: nothing here ever writes to the orders collection.
+    let orders = [];
+    let ordersUnsub = null;
+    let ordersErrorText = '';
+    let selectMode = false;
+    const selected = new Set();
+    const writing = new Set();
+
+    const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+    // Cairo wall-clock time, Arabic month name, Latin digits: 23 ديسمبر 2026، 5:36 م
+    function formatOrderTime(date) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric',
+                hour: 'numeric', minute: '2-digit', hour12: true
+            }).formatToParts(date);
+            const get = (type) => (parts.find((x) => x.type === type) || {}).value || '';
+            const hour = String(Number(get('hour')));
+            const minute = get('minute');
+            const period = /^p/i.test(get('dayPeriod')) ? 'م' : 'ص';
+            return get('day') + ' ' + AR_MONTHS[Number(get('month')) - 1] + ' ' + get('year')
+                + '، ' + hour + ':' + minute + ' ' + period;
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function stampToDate(value) {
+        if (!value) return null;
+        if (typeof value.toDate === 'function') { try { return value.toDate(); } catch (e) { return null; } }
+        if (value instanceof Date) return value;
+        if (typeof value === 'number') return new Date(value);
+        if (typeof value.seconds === 'number') return new Date(value.seconds * 1000);
+        if (typeof value === 'string') { const d = new Date(value); return isNaN(d.getTime()) ? null : d; }
+        return null;
+    }
+
+    function normalizeOrder(snap) {
+        const v = snap.data() || {};
+        const items = Array.isArray(v.items) ? v.items.map((it) => ({
+            name: it && it.name != null ? String(it.name) : '',
+            quantity: toNumber(it && it.quantity),
+            price: toNumber(it && it.price)
+        })) : [];
+        return {
+            docId: snap.id,
+            orderId: v.orderId ? String(v.orderId) : snap.id,
+            createdAt: stampToDate(v.createdAt),
+            customerName: v.customerName ? String(v.customerName) : '',
+            customerPhone: v.customerPhone ? String(v.customerPhone) : '',
+            customerEmail: v.customerEmail ? String(v.customerEmail) : '',
+            location: v.location ? String(v.location) : '',
+            building: v.building != null ? String(v.building) : '',
+            apartment: v.apartment != null ? String(v.apartment) : '',
+            landmark: v.landmark != null ? String(v.landmark) : '',
+            paymentMethod: v.paymentMethod ? String(v.paymentMethod) : '',
+            items: items,
+            totalAmount: toNumber(v.totalAmount),
+            handled: v.handled === true,
+            handledAt: stampToDate(v.handledAt)
+        };
+    }
+
+    // Some older orders saved a placeholder instead of an address.
+    function realAddress(text) {
+        const value = String(text || '').trim();
+        if (!value) return '';
+        if (/^(not provided|n\/a|none|null|-+|لا يوجد|غير محدد)$/i.test(value)) return '';
+        return value;
+    }
+
+    // The checkout saves a typed address, or "خط عرض: 30.05, خط طول: 31.34"
+    // when the customer shared their location. Both open on the map.
+    function mapsUrl(order) {
+        const loc = realAddress(order.location);
+        if (!loc) return '';
+        const pair = loc.match(/(-?\d{1,3}\.\d+)\s*[,،]\s*(-?\d{1,3}\.\d+)/);
+        if (pair && (/عرض|طول|lat|lon/i.test(loc) || /^-?\d{1,3}\.\d+\s*[,،]\s*-?\d{1,3}\.\d+$/.test(loc))) {
+            return 'https://www.google.com/maps?q=' + pair[1] + ',' + pair[2];
+        }
+        return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(loc);
+    }
+
+    function el(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined && text !== null && text !== '') node.textContent = text;
+        return node;
+    }
+
+    function copyText(text) {
+        const done = () => notice('اتنسخ رقم الأوردر ' + text, 'ok');
+        const fallback = () => {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                done();
+            } catch (e) {
+                notice('رقم الأوردر: ' + text, 'info');
+            }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    function orderCard(o) {
+        const card = el('article', 'bg-white rounded-2xl border border-cyan-100 shadow-sm p-4 flex flex-col gap-2.5');
+
+        // A handled order stays in place and keeps its date order; it is just
+        // dimmed with a line drawn across it.
+        if (o.handled) {
+            card.classList.add('opacity-60', 'relative', 'overflow-hidden', 'border-emerald-200');
+            const band = el('div', 'pointer-events-none absolute inset-x-[-25%] top-1/2');
+            band.style.transform = 'rotate(-8deg)';
+            band.appendChild(el('div', 'w-full h-[3px] bg-emerald-600/70'));
+            card.appendChild(band);
+            const chip = el('div', 'pointer-events-none absolute inset-0 flex items-center justify-center');
+            chip.appendChild(el('span', 'bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow', 'تم'));
+            card.appendChild(chip);
+        }
+        if (selectMode) {
+            card.classList.add('cursor-pointer');
+            card.classList.toggle('ring-2', selected.has(o.docId));
+            card.classList.toggle('ring-cyan-500', selected.has(o.docId));
+            card.addEventListener('click', (ev) => {
+                if (ev.target.closest('a, button, input, label')) return;
+                toggleSelect(o.docId);
+            });
+        }
+
+        const head = el('div', 'flex items-start justify-between gap-2');
+        const idWrap = el('div', 'min-w-0');
+        idWrap.appendChild(el('div', 'text-[10px] font-bold text-cyan-500 uppercase tracking-wider', 'رقم الأوردر'));
+        const idRow = el('div', 'flex items-center gap-1.5');
+        const idText = el('span', 'font-mono font-bold text-sm text-cyan-900 break-all', o.orderId);
+        idText.dir = 'ltr';
+        idRow.appendChild(idText);
+        const copyBtn = el('button', 'text-[11px] text-cyan-500 hover:text-cyan-800 px-1');
+        copyBtn.title = 'نسخ رقم الأوردر';
+        copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+        copyBtn.addEventListener('click', () => copyText(o.orderId));
+        idRow.appendChild(copyBtn);
+        idWrap.appendChild(idRow);
+        head.appendChild(idWrap);
+
+        const headEnd = el('div', 'flex items-center gap-2 shrink-0');
+        headEnd.appendChild(el('div', 'text-[11px] text-cyan-600 text-left', o.createdAt ? formatOrderTime(o.createdAt) : 'الوقت غير مسجّل'));
+
+        if (selectMode) {
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.className = 'w-5 h-5 accent-cyan-600 cursor-pointer';
+            box.checked = selected.has(o.docId);
+            box.title = 'اختار الأوردر ده';
+            box.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSelect(o.docId); });
+            headEnd.appendChild(box);
+        } else {
+            const done = el('button', 'text-[11px] font-bold px-2.5 py-1.5 rounded-lg border whitespace-nowrap '
+                + (o.handled
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white text-cyan-700 border-cyan-200 hover:bg-cyan-50'));
+            done.innerHTML = '<i class="fa-solid fa-check ml-1"></i>تم';
+            done.title = o.handled ? 'شيل علامة تم من الأوردر ده' : 'علّم الأوردر ده إنه اتعمل';
+            done.addEventListener('click', (ev) => { ev.stopPropagation(); toggleHandled(o); });
+            headEnd.appendChild(done);
+        }
+        head.appendChild(headEnd);
+        card.appendChild(head);
+
+        card.appendChild(el('div', 'text-sm font-bold text-cyan-950 break-words', o.customerName || 'بدون اسم'));
+
+        if (o.customerPhone) {
+            const phone = el('a', 'text-xs text-cyan-700 font-mono hover:underline', o.customerPhone);
+            phone.href = 'tel:' + o.customerPhone.replace(/[^\d+]/g, '');
+            phone.dir = 'ltr';
+            card.appendChild(phone);
+        }
+
+        const addr = el('div', 'text-xs text-cyan-700 leading-relaxed bg-cyan-50/70 rounded-xl px-3 py-2 space-y-0.5');
+        addr.appendChild(el('div', 'break-words', realAddress(o.location) || 'بدون عنوان'));
+        const bits = [];
+        const building = realAddress(o.building);
+        const apartment = realAddress(o.apartment);
+        const landmark = realAddress(o.landmark);
+        if (building) bits.push('عمارة ' + building);
+        if (apartment) bits.push('شقة ' + apartment);
+        if (landmark) bits.push('علامة: ' + landmark);
+        if (bits.length) addr.appendChild(el('div', 'text-cyan-600', bits.join(' · ')));
+        card.appendChild(addr);
+
+        if (o.paymentMethod) {
+            card.appendChild(el('div', 'text-[11px] text-cyan-700', 'طريقة الدفع: ' + o.paymentMethod));
+        }
+
+        if (o.items.length) {
+            const ul = el('ul', 'text-xs border-t border-cyan-50 divide-y divide-cyan-50');
+            o.items.forEach((it) => {
+                const li = el('li', 'flex items-center justify-between gap-2 py-1');
+                li.appendChild(el('span', 'text-cyan-800 break-words', it.name || 'منتج'));
+                li.appendChild(el('span', 'text-cyan-600 shrink-0 font-mono', it.quantity + ' × ' + it.price.toLocaleString()));
+                ul.appendChild(li);
+            });
+            card.appendChild(ul);
+        }
+
+        const foot = el('div', 'flex items-center justify-between gap-2 border-t border-cyan-100 pt-2 mt-auto');
+        const total = el('div', 'text-sm');
+        total.appendChild(el('span', 'text-xs text-cyan-600', 'الإجمالي: '));
+        total.appendChild(el('span', 'font-bold text-cyan-950', o.totalAmount.toLocaleString()));
+        total.appendChild(el('span', 'text-xs text-cyan-600', ' جنيه'));
+        foot.appendChild(total);
+        const url = mapsUrl(o);
+        if (url) {
+            const link = el('a', 'text-[11px] bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.innerHTML = '<i class="fa-solid fa-location-dot ml-1"></i> الموقع على الخريطة';
+            foot.appendChild(link);
+        }
+        card.appendChild(foot);
+        return card;
+    }
+
+    function describeWriteError(err) {
+        const code = String((err && (err.code || err.message)) || 'unknown');
+        if (code.includes('permission-denied')) {
+            return 'قاعدة البيانات رفضت العملية، فمفيش حاجة اتغيرت. قواعد Firestore لازم تسمح للحساب ده يعدل ويحذف في مجموعة orders.';
+        }
+        if (code.includes('unavailable')) {
+            return 'مش قادر أوصل لقاعدة البيانات دلوقتي. جرّب تاني.';
+        }
+        return 'حصلت مشكلة: ' + code;
+    }
+
+    async function toggleHandled(o) {
+        if (writing.has(o.docId)) return;
+        writing.add(o.docId);
+        try {
+            const ref = doc(db, 'orders', o.docId);
+            if (o.handled) {
+                await updateDoc(ref, { handled: false, handledAt: deleteField() });
+                notice('اتشالت علامة «تم» من ' + o.orderId, 'ok');
+            } else {
+                await updateDoc(ref, { handled: true, handledAt: serverTimestamp() });
+                notice('اتعلّم ' + o.orderId + ' إنه تم.', 'ok');
+            }
+        } catch (err) {
+            showOrdersError(describeWriteError(err));
+        }
+        writing.delete(o.docId);
+    }
+
+    function updateSelectBar() {
+        const n = selected.size;
+        $('sel-count').textContent = n ? n + ' أوردر محدد' : 'مفيش حاجة محددة';
+        const btn = $('sel-delete');
+        btn.disabled = !n;
+        btn.classList.toggle('opacity-50', !n);
+        btn.classList.toggle('cursor-not-allowed', !n);
+    }
+
+    function toggleSelect(docId) {
+        if (selected.has(docId)) selected.delete(docId);
+        else selected.add(docId);
+        updateSelectBar();
+        renderOrders();
+    }
+
+    function setSelectMode(on) {
+        selectMode = !!on;
+        selected.clear();
+        $('orders-selectbar').classList.toggle('hidden', !selectMode);
+        $('orders-select').classList.toggle('bg-cyan-600', selectMode);
+        $('orders-select').classList.toggle('text-white', selectMode);
+        updateSelectBar();
+        renderOrders();
+    }
+
+    let pendingDelete = [];
+
+    function deleteSelected() {
+        const ids = [...selected];
+        if (!ids.length) return;
+        pendingDelete = ids;
+        $('confirm-text').textContent = 'هيتم حذف ' + ids.length + ' أوردر نهائيًا.';
+        $('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+        pendingDelete = [];
+        $('confirm-modal').classList.add('hidden');
+    }
+
+    async function runDelete() {
+        const ids = pendingDelete.slice();
+        if (!ids.length) return;
+        $('confirm-modal').classList.add('hidden');
+        const btn = $('sel-delete');
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = 'بيحذف...';
+        try {
+            for (let i = 0; i < ids.length; i += 400) {
+                const batch = writeBatch(db);
+                ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, 'orders', id)));
+                await batch.commit();
+            }
+            selected.clear();
+            pendingDelete = [];
+            setSelectMode(false);
+            notice('اتحذف ' + ids.length + ' أوردر.', 'ok');
+        } catch (err) {
+            showOrdersError(describeWriteError(err));
+        }
+        btn.innerHTML = original;
+        updateSelectBar();
+    }
+
+    function renderOrders() {
+        const q = ($('order-search').value || '').trim().toLowerCase();
+        const rows = orders.filter((o) => !q
+            || o.orderId.toLowerCase().includes(q)
+            || o.docId.toLowerCase().includes(q)
+            || o.customerName.toLowerCase().includes(q)
+            || o.customerPhone.toLowerCase().includes(q));
+        $('orders-count').textContent = orders.length
+            ? (q ? rows.length + ' من ' + orders.length + ' أوردر' : orders.length + ' أوردر')
+            : '';
+        $('orders-tab-count').textContent = orders.length ? '(' + orders.length + ')' : '';
+        const list = $('orders-list');
+        list.innerHTML = '';
+        rows.forEach((o) => list.appendChild(orderCard(o)));
+        const empty = $('orders-empty');
+        if (rows.length || ordersErrorText) { empty.classList.add('hidden'); return; }
+        empty.textContent = q ? 'مفيش أوردر بالرقم أو الاسم ده.' : 'مفيش أوردرات لسه.';
+        empty.classList.remove('hidden');
+    }
+
+    function showOrdersError(text) {
+        ordersErrorText = text || '';
+        const box = $('orders-error');
+        if (!text) {
+            box.classList.add('hidden');
+            box.textContent = '';
+            $('orders-live').textContent = '';
+            return;
+        }
+        box.textContent = text;
+        box.className = 'mx-4 mt-3 text-xs rounded-xl px-3 py-2 border bg-red-50 text-red-700 border-red-100';
+        $('orders-live').textContent = '';
+    }
+
+    function describeOrdersError(err) {
+        const code = String((err && (err.code || err.message)) || 'unknown');
+        if (code.includes('permission-denied')) {
+            return 'قاعدة البيانات رفضت قراءة الطلبات، فالصفحة مش بتعرض حاجة. قواعد Firestore لازم تسمح للحساب المسجّل ده يقرأ مجموعة orders. مفيش أي أوردر اتعدّل أو اتمسح.';
+        }
+        if (code.includes('unavailable')) {
+            return 'مش قادر أوصل لقاعدة البيانات دلوقتي. اضغط «تحديث».';
+        }
+        return 'حصلت مشكلة في قراءة الطلبات: ' + code;
+    }
+
+    function stopOrders() {
+        if (ordersUnsub) {
+            try { ordersUnsub(); } catch (e) {}
+            ordersUnsub = null;
+        }
+    }
+
+    // Live: a new order shows up at the top without reloading the page.
+    function startOrders() {
+        stopOrders();
+        showOrdersError('');
+        try {
+            ordersUnsub = onSnapshot(collection(db, 'orders'), (snap) => {
+                const next = [];
+                snap.forEach((d) => next.push(normalizeOrder(d)));
+                next.sort((a, b) => {
+                    const ta = a.createdAt ? a.createdAt.getTime() : 0;
+                    const tb = b.createdAt ? b.createdAt.getTime() : 0;
+                    if (tb !== ta) return tb - ta;
+                    return String(b.docId).localeCompare(String(a.docId));
+                });
+                orders = next;
+                if (selected.size) {
+                    const alive = new Set(next.map((o) => o.docId));
+                    [...selected].forEach((id) => { if (!alive.has(id)) selected.delete(id); });
+                    updateSelectBar();
+                }
+                showOrdersError('');
+                $('orders-live').textContent = 'بيتحدّث تلقائي';
+                renderOrders();
+            }, (err) => {
+                orders = [];
+                renderOrders();
+                showOrdersError(describeOrdersError(err));
+            });
+        } catch (err) {
+            showOrdersError(describeOrdersError(err));
+        }
+    }
+
+    $('order-search').addEventListener('input', renderOrders);
+    $('orders-reload').addEventListener('click', startOrders);
+    $('orders-select').addEventListener('click', () => setSelectMode(!selectMode));
+    $('sel-exit').addEventListener('click', () => setSelectMode(false));
+    $('sel-all').addEventListener('click', () => {
+        orders.forEach((o) => selected.add(o.docId));
+        updateSelectBar();
+        renderOrders();
+    });
+    $('sel-none').addEventListener('click', () => {
+        selected.clear();
+        updateSelectBar();
+        renderOrders();
+    });
+    $('sel-delete').addEventListener('click', deleteSelected);
+    $('confirm-cancel').addEventListener('click', closeConfirm);
+    $('confirm-ok').addEventListener('click', runDelete);
+
+    // ---------------------------------------------------------------- seed
+    // The shop keeps its own copy of the 39 products as a fallback. The first
+    // time the database is empty we copy them in, so a single edit can never
+    // leave the shop showing one product.
+    async function seedFromBuiltIn(silent) {
+        busy = true;
+        notice('Reading the built-in catalogue from the shop page...');
+        try {
+            const res = await fetch('index.html', { cache: 'no-store' });
+            const text = await res.text();
+            const start = text.indexOf('let products = [') >= 0 ? text.indexOf('let products = [') : text.indexOf('const products = [');
+            if (start === -1) throw new Error('catalogue not found in index.html');
+            const from = text.indexOf('[', start);
+            const to = text.indexOf('\n];', from);
+            if (to === -1) throw new Error('catalogue end not found');
+            const arr = (new Function('return ' + text.slice(from, to + 2)))();
+            if (!Array.isArray(arr) || !arr.length) throw new Error('catalogue is empty');
+            let done = 0;
+            for (const p of arr) {
+                await setDoc(doc(db, 'products', String(p.id)), {
+                    id: Number(p.id),
+                    name: p.name || '',
+                    nameAr: p.nameAr || '',
+                    category: p.category || '',
+                    categoryAr: p.categoryAr || '',
+                    description: p.description || '',
+                    descriptionAr: p.descriptionAr || '',
+                    wifiPrice: toNumber(p.wifiPrice),
+                    zigbeePrice: toNumber(p.zigbeePrice),
+                    oldPrice: null,
+                    hasBoth: !!p.hasBoth,
+                    badge: p.badge || '',
+                    image: p.image || '',
+                    images: p.image ? [p.image] : [],
+                    visible: true,
+                    order: Number(p.id) || done + 1,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+                done++;
+                notice('Copied ' + done + ' of ' + arr.length + ' products...');
+            }
+            notice('Done. ' + done + ' products are in the database.', 'ok');
+            await loadProducts();
+            busy = false;
+            return true;
+        } catch (err) {
+            notice(describeError(err), 'error');
+            busy = false;
+            return false;
+        }
+    }
+
+    $('seed').addEventListener('click', async () => {
+        if (busy) return;
+        if (!confirm('Copy the catalogue built into the shop page into the database? Products with the same id are overwritten.')) return;
+        await seedFromBuiltIn(false);
+    });
+
+    $('add').addEventListener('click', () => openEditor('new'));
+    $('reload').addEventListener('click', loadProducts);
+    $('search').addEventListener('input', renderList);
+</script>
+</body>
+</html>
