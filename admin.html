@@ -712,10 +712,18 @@
         };
     }
 
+    // Some older orders saved a placeholder instead of an address.
+    function realAddress(text) {
+        const value = String(text || '').trim();
+        if (!value) return '';
+        if (/^(not provided|n\/a|none|null|-+|لا يوجد|غير محدد)$/i.test(value)) return '';
+        return value;
+    }
+
     // The checkout saves a typed address, or "خط عرض: 30.05, خط طول: 31.34"
     // when the customer shared their location. Both open on the map.
     function mapsUrl(order) {
-        const loc = (order.location || '').trim();
+        const loc = realAddress(order.location);
         if (!loc) return '';
         const pair = loc.match(/(-?\d{1,3}\.\d+)\s*[,،]\s*(-?\d{1,3}\.\d+)/);
         if (pair && (/عرض|طول|lat|lon/i.test(loc) || /^-?\d{1,3}\.\d+\s*[,،]\s*-?\d{1,3}\.\d+$/.test(loc))) {
@@ -785,7 +793,7 @@
         }
 
         const addr = el('div', 'text-xs text-cyan-700 leading-relaxed bg-cyan-50/70 rounded-xl px-3 py-2 space-y-0.5');
-        addr.appendChild(el('div', 'break-words', o.location || 'بدون عنوان'));
+        addr.appendChild(el('div', 'break-words', realAddress(o.location) || 'بدون عنوان'));
         const bits = [];
         if (o.building) bits.push('عمارة ' + o.building);
         if (o.apartment) bits.push('شقة ' + o.apartment);
