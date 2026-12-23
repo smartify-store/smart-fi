@@ -392,17 +392,18 @@ html[dir="rtl"] .backbtn svg{transform:rotate(180deg)}
 .crumb b{color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw}
 .pgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:start}
 .pg-plate{height:clamp(300px,40vw,440px);padding:26px;border-radius:24px}
-.pg-plate img{transform:scale(var(--k,1))}
+.pg-plate img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(var(--k,1))}
   /* suggested products under the product page: smaller cards, same style */
   .sugwrap{margin-top:34px}
   .sugtitle{font-size:17px;font-weight:800;margin:0 0 14px}
-  .sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  @media(min-width:900px){.sug{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
-  .sug .card-plate{height:120px;margin:10px 10px 0}
-  .sug .pcard .nm{font-size:13px}
-  .sug .pcard .cat{font-size:11px}
-  .sug .pcard .price{font-size:12.5px}
-  .sug .pcard .addbtn{width:26px;height:26px}
+  .sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  @media(min-width:900px){.sug{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
+  .sug .card-plate{height:170px;margin:12px 12px 0}
+  @media(min-width:900px){.sug .card-plate{height:200px}}
+  .sug .pcard .nm{font-size:15px}
+  .sug .pcard .cat{font-size:12px}
+  .sug .pcard .price{font-size:14px}
+  .sug .pcard .addbtn{width:32px;height:32px}
 .pbadges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .pbadges .pill{
   padding:6px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink);
@@ -1151,7 +1152,8 @@ html.dark .was{color:#9fb9be}
     if (!wrap || !grid) return;
     var same = PRODUCTS.filter(function(x){ return String(x.id) !== String(p.id) && x.category === p.category; });
     var rest = PRODUCTS.filter(function(x){ return String(x.id) !== String(p.id) && x.category !== p.category; });
-    var picks = same.concat(rest).slice(0, 4);
+    var wide = (window.matchMedia && window.matchMedia('(min-width: 900px)').matches);
+    var picks = same.concat(rest).slice(0, wide ? 8 : 4);
     if (!picks.length){ wrap.hidden = true; grid.innerHTML = ''; return; }
     $('#pgSugTitle').textContent = L('منتجات مقترحة', 'Suggested products');
     grid.innerHTML = picks.map(cardHTML).join('');
