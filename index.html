@@ -1128,17 +1128,64 @@ html.dark .was{color:#9fb9be}
       '<div class="stat"><b>' + n + '</b><span>' + L('أقسام','categories') + '</span></div>' +
       '<div class="stat"><b>' + fmt(min) + '</b><span>' + L('أرخص منتج (جنيه)','from (EGP)') + '</span></div>';
   }
-  function renderShowcase(){
-    var p = findP(state.dark ? 24 : 16) || PRODUCTS[0];
+  /* The hero card cycles through the catalogue on its own: image, badge, name and
+     price swap together and the whole card opens whichever product is showing.
+     It reads the products already in memory, pauses while the pointer is over it
+     or a product page / the checkout is open, and stops for reduced motion. */
+  var showIdx = 0, showTimer = null, showHover = false;
+  var reduceMotion = (window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false });
+  function paintShowcase(){
+    if (!PRODUCTS.length) return;
+    var n = PRODUCTS.length;
+    var p = PRODUCTS[((showIdx % n) + n) % n];
     if (!p) return;
+    state.showId = p.id;
     $('#showImg').src = pImg(p);
     $('#showImg').style.setProperty('--k', 1);
+    $('#showImg').alt = pName(p);
     $('#showName').textContent = pName(p);
     $('#showCat').textContent = pCat(p);
     $('#showPrice').textContent = cur(pPrice(p));
     $('#showTag').textContent = p.badge || (state.dark ? 'NIGHT' : 'DAYLIGHT');
   }
-  function renderAll(){ renderChips(); renderGrid(); renderStats(); renderShowcase(); renderCart(); renderPayNumbers(); }
+  function renderShowcase(){
+    if (state.showId == null){
+      var first = findP(state.dark ? 24 : 16) || PRODUCTS[0];
+      showIdx = Math.max(0, PRODUCTS.indexOf(first));
+    } else {
+      var at = -1;
+      for (var i = 0; i < PRODUCTS.length; i++) if (String(PRODUCTS[i].id) === String(state.showId)) { at = i; break; }
+      if (at > -1) showIdx = at;
+    }
+    paintShowcase();
+  }
+  function startShowcase(){
+    if (showTimer || reduceMotion.matches) return;
+    showTimer = setInterval(function(){
+      if (showHover || state.route || !PRODUCTS.length) return;
+      var m = $('#cmodal');
+      if (m && m.classList.contains('on')) return;
+      showIdx = (showIdx + 1) % PRODUCTS.length;
+      paintShowcase();
+    }, 500);
+  }
+  function stopShowcase(){ if (showTimer){ clearInterval(showTimer); showTimer = null; } }
+  if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', function(e){ if (e.matches) stopShowcase(); else startShowcase(); });
+  (function(){
+    var box = document.querySelector('.showbox');
+    if (!box) return;
+    box.style.cursor = 'pointer';
+    box.setAttribute('role', 'link');
+    box.setAttribute('tabindex', '0');
+    var go = function(){ if (state.showId != null) location.hash = '#p/' + encodeURIComponent(state.showId); };
+    box.addEventListener('mouseenter', function(){ showHover = true; });
+    box.addEventListener('mouseleave', function(){ showHover = false; });
+    box.addEventListener('focusin', function(){ showHover = true; });
+    box.addEventListener('focusout', function(){ showHover = false; });
+    box.addEventListener('click', go);
+    box.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
+  })();
+  function renderAll(){ renderChips(); renderGrid(); renderStats(); renderShowcase(); renderCart(); renderPayNumbers(); startShowcase(); }
 
   /* ---------------- product page ---------------- */
   /* suggested products: same category first, current one left out */
