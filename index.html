@@ -753,9 +753,13 @@
 
     <!-- Order sent sheet (drag down to dismiss) -->
     <div id="order-sheet" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="order-sheet-title">
-        <div class="absolute inset-0 bg-cyan-950/60 backdrop-blur-sm" onclick="hideOrderSheet()"></div>
+        <div class="absolute inset-0 bg-cyan-950/60 backdrop-blur-sm"></div>
         <div class="absolute inset-x-0 bottom-0 flex justify-center">
-            <div id="order-sheet-panel" class="swipe-dismiss w-full max-w-md bg-white dark:bg-cyan-900 rounded-t-3xl shadow-2xl px-6 pt-3 text-center" style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
+            <div id="order-sheet-panel" class="relative w-full max-w-md bg-white dark:bg-cyan-900 rounded-t-3xl shadow-2xl px-6 pt-3 text-center" style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));">
+                <button type="button" onclick="hideOrderSheet()" aria-label="Close"
+                        class="absolute top-3 end-3 w-9 h-9 rounded-full bg-cyan-50 dark:bg-cyan-800 text-cyan-700 dark:text-cyan-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
                 <div class="mx-auto mb-4 h-1.5 w-12 rounded-full bg-cyan-200 dark:bg-cyan-700" aria-hidden="true"></div>
                 <div class="mx-auto w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
                     <i class="fa-solid fa-check text-2xl text-emerald-600 dark:text-emerald-400"></i>
@@ -763,8 +767,11 @@
                 <h3 id="order-sheet-title" data-i18n="orderSentTitle" class="mt-4 text-lg font-bold text-cyan-950 dark:text-white">Order sent</h3>
                 <p class="mt-1 text-sm text-cyan-700 dark:text-cyan-300"><span data-i18n="orderSentBody">Your order number is</span> <span id="order-sheet-id" class="font-mono font-bold text-cyan-950 dark:text-white">-</span></p>
                 <p data-i18n="orderSentHint" class="mt-2 text-xs text-cyan-600 dark:text-cyan-400">Send the transfer screenshot on WhatsApp to confirm it.</p>
-                <button onclick="hideOrderSheet()" data-i18n="close" class="mt-6 w-full bg-cyan-950 dark:bg-white text-white dark:text-cyan-950 font-bold py-3 rounded-xl text-sm">Close</button>
-                <p class="mt-3 text-[11px] text-cyan-500" data-i18n="swipeHint">Swipe down to close</p>
+                <a id="order-sheet-wa" href="#" target="_blank" rel="noopener"
+                   class="mt-6 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm">
+                    <i class="fa-brands fa-whatsapp text-lg"></i>
+                    <span data-i18n="openWhatsapp">Open WhatsApp</span>
+                </a>
             </div>
         </div>
     </div>
@@ -854,6 +861,7 @@
                 emptyCart: "Your shopping cart is empty.",
                 orderNotSaved: "Your order was not saved, so nothing was sent. Your cart is still here - please try again.",
                 signInToCheckout: "Sign in to finish your order. Your cart stays right here.",
+                openWhatsapp: "Open WhatsApp",
                 addrName: "Full name",
                 remove: "Remove",
                 each: "each",
@@ -930,6 +938,7 @@
                 emptyCart: "سلة الشراء فاضية.",
                 orderNotSaved: "الاوردر ماتحفظش، فمفيش حاجة اتبعتت. السلة زي ما هي - جرب تاني.",
                 signInToCheckout: "سجل دخولك الأول عشان تكمل الطلب. السلة زي ما هي.",
+                openWhatsapp: "افتح واتساب",
                 addrName: "الاسم بالكامل",
                 remove: "حذف",
                 each: "للوحدة",
@@ -2224,12 +2233,14 @@ let products = [
             });
         };
 
-        window.showOrderSheet = function (orderId) {
+        window.showOrderSheet = function (orderId, waUrl) {
             const sheet = document.getElementById('order-sheet');
             const idEl = document.getElementById('order-sheet-id');
             const panel = document.getElementById('order-sheet-panel');
             if (!sheet) return;
             if (idEl) idEl.textContent = orderId;
+            const waBtn = document.getElementById('order-sheet-wa');
+            if (waBtn && waUrl) waBtn.href = waUrl;
             if (panel) panel.style.transform = '';
             sheet.classList.remove('hidden');
         };
@@ -3009,7 +3020,7 @@ let products = [
             cart = [];
             updateCartUI();
             window.__orderInFlight = false;
-            showOrderSheet(orderId);
+            showOrderSheet(orderId, whatsappUrl);
         };
 
         const originalToggle = window.openAuthModal;
