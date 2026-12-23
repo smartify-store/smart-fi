@@ -314,6 +314,10 @@
         show('app');
         await loadProducts();
         await loadSettings();
+        if (!products.length) {
+            notice('The database was empty, so the 39 products built into the shop page are being copied in now.');
+            await seedFromBuiltIn(true);
+        }
     });
 
     // --------------------------------------------------------------- tabs
@@ -530,6 +534,11 @@
 
     async function saveProduct() {
         if (!editing || busy) return;
+        if (!products.length) {
+            const seeded = await seedFromBuiltIn(true);
+            if (!seeded) return;
+            editing = products.find((p) => String(p.id) === String(editing.id)) || editing;
+        }
         const msg = $('save-msg');
         const payload = collect();
         if (!payload.name || !payload.image) {
@@ -608,9 +617,10 @@
     });
 
     // ---------------------------------------------------------------- seed
-    $('seed').addEventListener('click', async () => {
-        if (busy) return;
-        if (!confirm('Copy the catalogue built into the shop page into the database? Products with the same id are overwritten.')) return;
+    // The shop keeps its own copy of the 39 products as a fallback. The first
+    // time the database is empty we copy them in, so a single edit can never
+    // leave the shop showing one product.
+    async function seedFromBuiltIn(silent) {
         busy = true;
         notice('Reading the built-in catalogue from the shop page...');
         try {
@@ -649,10 +659,19 @@
             }
             notice('Done. ' + done + ' products are in the database.', 'ok');
             await loadProducts();
+            busy = false;
+            return true;
         } catch (err) {
             notice(describeError(err), 'error');
+            busy = false;
+            return false;
         }
-        busy = false;
+    }
+
+    $('seed').addEventListener('click', async () => {
+        if (busy) return;
+        if (!confirm('Copy the catalogue built into the shop page into the database? Products with the same id are overwritten.')) return;
+        await seedFromBuiltIn(false);
     });
 
     $('add').addEventListener('click', () => openEditor('new'));
