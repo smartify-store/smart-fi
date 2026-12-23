@@ -115,15 +115,43 @@
             <span id="orders-count" class="text-xs text-cyan-600"></span>
             <div class="flex-1"></div>
             <span id="orders-live" class="text-[11px] text-emerald-600"></span>
+            <button id="orders-select" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-square-check ml-1"></i> تحديد
+            </button>
             <button id="orders-reload" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">
                 <i class="fa-solid fa-rotate ml-1"></i> تحديث
             </button>
+        </div>
+        <div id="orders-selectbar" class="hidden bg-cyan-50 border-b border-cyan-100 px-4 py-2 flex items-center gap-2 flex-wrap">
+            <span id="sel-count" class="text-xs font-bold text-cyan-900">مفيش حاجة محددة</span>
+            <button id="sel-all" class="text-xs bg-white border border-cyan-200 text-cyan-800 font-bold px-2.5 py-1.5 rounded-lg">تحديد الكل</button>
+            <button id="sel-none" class="text-xs bg-white border border-cyan-200 text-cyan-800 font-bold px-2.5 py-1.5 rounded-lg">إلغاء التحديد</button>
+            <div class="flex-1"></div>
+            <button id="sel-delete" class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-lg">
+                <i class="fa-solid fa-trash ml-1"></i> حذف المحدد
+            </button>
+            <button id="sel-exit" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">خروج</button>
         </div>
         <div id="orders-error" class="hidden mx-4 mt-3 text-xs rounded-xl px-3 py-2 border"></div>
         <main class="max-w-7xl mx-auto w-full p-4">
             <div id="orders-list" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start"></div>
             <p id="orders-empty" class="hidden text-sm text-cyan-600 text-center py-10">مفيش أوردرات لسه.</p>
         </main>
+    </div>
+
+    <!-- Delete confirmation -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-cyan-950/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5" dir="rtl">
+            <h3 class="text-base font-bold text-cyan-950"><i class="fa-solid fa-triangle-exclamation text-red-600 ml-1"></i> تأكيد الحذف</h3>
+            <p id="confirm-text" class="text-sm text-cyan-700 mt-2 leading-relaxed"></p>
+            <p class="text-[11px] text-cyan-500 mt-2">الحذف نهائي ومش بيتشال من الداتابيز تاني.</p>
+            <div class="flex items-center gap-2 mt-4 justify-end">
+                <button id="confirm-cancel" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-900 font-bold px-3 py-2 rounded-lg">إلغاء</button>
+                <button id="confirm-ok" class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-2 rounded-lg">
+                    <i class="fa-solid fa-trash ml-1"></i> احذف
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Products tab -->
@@ -194,7 +222,8 @@
 <script type="module">
     import { initializeApp } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, onSnapshot } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, onSnapshot,
+        updateDoc, deleteField, serverTimestamp, writeBatch } from "./vendor/www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
     // ==========================================================================
     //  WHO MAY EDIT THE SHOP
@@ -656,6 +685,9 @@
     let orders = [];
     let ordersUnsub = null;
     let ordersErrorText = '';
+    let selectMode = false;
+    const selected = new Set();
+    const writing = new Set();
 
     const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
         'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -708,7 +740,9 @@
             landmark: v.landmark != null ? String(v.landmark) : '',
             paymentMethod: v.paymentMethod ? String(v.paymentMethod) : '',
             items: items,
-            totalAmount: toNumber(v.totalAmount)
+            totalAmount: toNumber(v.totalAmount),
+            handled: v.handled === true,
+            handledAt: stampToDate(v.handledAt)
         };
     }
 
@@ -766,6 +800,28 @@
     function orderCard(o) {
         const card = el('article', 'bg-white rounded-2xl border border-cyan-100 shadow-sm p-4 flex flex-col gap-2.5');
 
+        // A handled order stays in place and keeps its date order; it is just
+        // dimmed with a line drawn across it.
+        if (o.handled) {
+            card.classList.add('opacity-60', 'relative', 'overflow-hidden', 'border-emerald-200');
+            const band = el('div', 'pointer-events-none absolute inset-x-[-25%] top-1/2');
+            band.style.transform = 'rotate(-8deg)';
+            band.appendChild(el('div', 'w-full h-[3px] bg-emerald-600/70'));
+            card.appendChild(band);
+            const chip = el('div', 'pointer-events-none absolute inset-0 flex items-center justify-center');
+            chip.appendChild(el('span', 'bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow', 'تم'));
+            card.appendChild(chip);
+        }
+        if (selectMode) {
+            card.classList.add('cursor-pointer');
+            card.classList.toggle('ring-2', selected.has(o.docId));
+            card.classList.toggle('ring-cyan-500', selected.has(o.docId));
+            card.addEventListener('click', (ev) => {
+                if (ev.target.closest('a, button, input, label')) return;
+                toggleSelect(o.docId);
+            });
+        }
+
         const head = el('div', 'flex items-start justify-between gap-2');
         const idWrap = el('div', 'min-w-0');
         idWrap.appendChild(el('div', 'text-[10px] font-bold text-cyan-500 uppercase tracking-wider', 'رقم الأوردر'));
@@ -780,7 +836,29 @@
         idRow.appendChild(copyBtn);
         idWrap.appendChild(idRow);
         head.appendChild(idWrap);
-        head.appendChild(el('div', 'text-[11px] text-cyan-600 text-left shrink-0', o.createdAt ? formatOrderTime(o.createdAt) : 'الوقت غير مسجّل'));
+
+        const headEnd = el('div', 'flex items-center gap-2 shrink-0');
+        headEnd.appendChild(el('div', 'text-[11px] text-cyan-600 text-left', o.createdAt ? formatOrderTime(o.createdAt) : 'الوقت غير مسجّل'));
+
+        if (selectMode) {
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.className = 'w-5 h-5 accent-cyan-600 cursor-pointer';
+            box.checked = selected.has(o.docId);
+            box.title = 'اختار الأوردر ده';
+            box.addEventListener('click', (ev) => { ev.stopPropagation(); toggleSelect(o.docId); });
+            headEnd.appendChild(box);
+        } else {
+            const done = el('button', 'text-[11px] font-bold px-2.5 py-1.5 rounded-lg border whitespace-nowrap '
+                + (o.handled
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white text-cyan-700 border-cyan-200 hover:bg-cyan-50'));
+            done.innerHTML = '<i class="fa-solid fa-check ml-1"></i>تم';
+            done.title = o.handled ? 'شيل علامة تم من الأوردر ده' : 'علّم الأوردر ده إنه اتعمل';
+            done.addEventListener('click', (ev) => { ev.stopPropagation(); toggleHandled(o); });
+            headEnd.appendChild(done);
+        }
+        head.appendChild(headEnd);
         card.appendChild(head);
 
         card.appendChild(el('div', 'text-sm font-bold text-cyan-950 break-words', o.customerName || 'بدون اسم'));
@@ -836,6 +914,101 @@
         }
         card.appendChild(foot);
         return card;
+    }
+
+    function describeWriteError(err) {
+        const code = String((err && (err.code || err.message)) || 'unknown');
+        if (code.includes('permission-denied')) {
+            return 'قاعدة البيانات رفضت العملية، فمفيش حاجة اتغيرت. قواعد Firestore لازم تسمح للحساب ده يعدل ويحذف في مجموعة orders.';
+        }
+        if (code.includes('unavailable')) {
+            return 'مش قادر أوصل لقاعدة البيانات دلوقتي. جرّب تاني.';
+        }
+        return 'حصلت مشكلة: ' + code;
+    }
+
+    async function toggleHandled(o) {
+        if (writing.has(o.docId)) return;
+        writing.add(o.docId);
+        try {
+            const ref = doc(db, 'orders', o.docId);
+            if (o.handled) {
+                await updateDoc(ref, { handled: false, handledAt: deleteField() });
+                notice('اتشالت علامة «تم» من ' + o.orderId, 'ok');
+            } else {
+                await updateDoc(ref, { handled: true, handledAt: serverTimestamp() });
+                notice('اتعلّم ' + o.orderId + ' إنه تم.', 'ok');
+            }
+        } catch (err) {
+            showOrdersError(describeWriteError(err));
+        }
+        writing.delete(o.docId);
+    }
+
+    function updateSelectBar() {
+        const n = selected.size;
+        $('sel-count').textContent = n ? n + ' أوردر محدد' : 'مفيش حاجة محددة';
+        const btn = $('sel-delete');
+        btn.disabled = !n;
+        btn.classList.toggle('opacity-50', !n);
+        btn.classList.toggle('cursor-not-allowed', !n);
+    }
+
+    function toggleSelect(docId) {
+        if (selected.has(docId)) selected.delete(docId);
+        else selected.add(docId);
+        updateSelectBar();
+        renderOrders();
+    }
+
+    function setSelectMode(on) {
+        selectMode = !!on;
+        selected.clear();
+        $('orders-selectbar').classList.toggle('hidden', !selectMode);
+        $('orders-select').classList.toggle('bg-cyan-600', selectMode);
+        $('orders-select').classList.toggle('text-white', selectMode);
+        updateSelectBar();
+        renderOrders();
+    }
+
+    let pendingDelete = [];
+
+    function deleteSelected() {
+        const ids = [...selected];
+        if (!ids.length) return;
+        pendingDelete = ids;
+        $('confirm-text').textContent = 'هيتم حذف ' + ids.length + ' أوردر نهائيًا.';
+        $('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+        pendingDelete = [];
+        $('confirm-modal').classList.add('hidden');
+    }
+
+    async function runDelete() {
+        const ids = pendingDelete.slice();
+        if (!ids.length) return;
+        $('confirm-modal').classList.add('hidden');
+        const btn = $('sel-delete');
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = 'بيحذف...';
+        try {
+            for (let i = 0; i < ids.length; i += 400) {
+                const batch = writeBatch(db);
+                ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, 'orders', id)));
+                await batch.commit();
+            }
+            selected.clear();
+            pendingDelete = [];
+            setSelectMode(false);
+            notice('اتحذف ' + ids.length + ' أوردر.', 'ok');
+        } catch (err) {
+            showOrdersError(describeWriteError(err));
+        }
+        btn.innerHTML = original;
+        updateSelectBar();
     }
 
     function renderOrders() {
@@ -905,6 +1078,11 @@
                     return String(b.docId).localeCompare(String(a.docId));
                 });
                 orders = next;
+                if (selected.size) {
+                    const alive = new Set(next.map((o) => o.docId));
+                    [...selected].forEach((id) => { if (!alive.has(id)) selected.delete(id); });
+                    updateSelectBar();
+                }
                 showOrdersError('');
                 $('orders-live').textContent = 'بيتحدّث تلقائي';
                 renderOrders();
@@ -920,6 +1098,21 @@
 
     $('order-search').addEventListener('input', renderOrders);
     $('orders-reload').addEventListener('click', startOrders);
+    $('orders-select').addEventListener('click', () => setSelectMode(!selectMode));
+    $('sel-exit').addEventListener('click', () => setSelectMode(false));
+    $('sel-all').addEventListener('click', () => {
+        orders.forEach((o) => selected.add(o.docId));
+        updateSelectBar();
+        renderOrders();
+    });
+    $('sel-none').addEventListener('click', () => {
+        selected.clear();
+        updateSelectBar();
+        renderOrders();
+    });
+    $('sel-delete').addEventListener('click', deleteSelected);
+    $('confirm-cancel').addEventListener('click', closeConfirm);
+    $('confirm-ok').addEventListener('click', runDelete);
 
     // ---------------------------------------------------------------- seed
     // The shop keeps its own copy of the 39 products as a fallback. The first
