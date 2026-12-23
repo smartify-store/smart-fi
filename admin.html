@@ -73,6 +73,7 @@
         <i class="fa-solid fa-lock text-3xl text-cyan-500"></i>
         <h1 class="text-lg font-bold mt-3">This account cannot open the control page</h1>
         <p class="text-sm text-cyan-700 mt-2">You are signed in as <span id="denied-email" class="font-bold"></span>. Only the addresses listed in <code class="bg-cyan-50 px-1 rounded">ALLOWED_EMAILS</code> can edit the shop.</p>
+        <p class="text-xs text-cyan-500 mt-3">If this is your shop: add this address to <code class="bg-cyan-50 px-1 rounded">ALLOWED_EMAILS</code> at the top of admin.html, add the same address to the Firestore rules, then reload this page.</p>
         <button id="denied-signout" class="mt-5 bg-cyan-950 text-white font-bold py-2 px-4 rounded-xl text-sm">Sign out</button>
     </div>
 </div>
