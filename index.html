@@ -332,6 +332,13 @@
                 <p data-i18n="deliveryHint" class="text-xs text-cyan-600 dark:text-cyan-300 mt-1">We deliver here. Check it once before you send the order.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                     <div class="sm:col-span-2">
+                        <label for="co-name" class="block text-xs font-bold text-cyan-700 dark:text-cyan-300 uppercase mb-1">
+                            <span data-i18n="addrName">Full name</span> <span class="text-red-500">*</span>
+                        </label>
+                        <input id="co-name" type="text" autocomplete="name" required
+                               class="w-full bg-cyan-50 dark:bg-cyan-800 border border-cyan-200 dark:border-cyan-700 text-cyan-900 dark:text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyan-600">
+                    </div>
+                    <div class="sm:col-span-2">
                         <label for="co-phone" class="block text-xs font-bold text-cyan-700 dark:text-cyan-300 uppercase mb-1">
                             <span data-i18n="addrPhone">Phone number</span> <span class="text-red-500">*</span>
                         </label>
@@ -841,6 +848,7 @@
                 emptyCart: "Your shopping cart is empty.",
                 orderNotSaved: "Your order was not saved, so nothing was sent. Your cart is still here - please try again.",
                 signInToCheckout: "Sign in to finish your order. Your cart stays right here.",
+                addrName: "Full name",
                 remove: "Remove",
                 each: "each",
                 signInFirst: "Please sign in to continue.",
@@ -916,6 +924,7 @@
                 emptyCart: "سلة الشراء فاضية.",
                 orderNotSaved: "الاوردر ماتحفظش، فمفيش حاجة اتبعتت. السلة زي ما هي - جرب تاني.",
                 signInToCheckout: "سجل دخولك الأول عشان تكمل الطلب. السلة زي ما هي.",
+                addrName: "الاسم بالكامل",
                 remove: "حذف",
                 each: "للوحدة",
                 signInFirst: "سجّل الدخول الأول.",
@@ -1942,6 +1951,7 @@ let products = [
             try {
                 const v = (id) => { const el = document.getElementById(id); return el ? (el.value || '') : ''; };
                 sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({
+                    name: v('co-name'),
                     phone: v('co-phone'),
                     location: v('co-location'),
                     building: v('co-building'),
@@ -1961,6 +1971,7 @@ let products = [
                     const el = document.getElementById(id);
                     if (el && value) el.value = value;
                 };
+                put('co-name', d.name);
                 put('co-phone', d.phone);
                 put('co-location', d.location);
                 put('co-building', d.building);
@@ -2110,6 +2121,7 @@ let products = [
                 const el = document.getElementById(id);
                 if (el && !el.value) el.value = value || '';
             };
+            fill('co-name', u.displayName || '');
             fill('co-phone', u.phoneNumber && u.phoneNumber !== 'Not Provided' ? u.phoneNumber : '');
             fill('co-location', u.location);
             fill('co-building', u.building);
@@ -2123,6 +2135,7 @@ let products = [
                 return el ? (el.value || '').trim() : '';
             };
             return {
+                name: val('co-name'),
                 phone: val('co-phone'),
                 location: val('co-location'),
                 building: val('co-building'),
@@ -2134,6 +2147,7 @@ let products = [
         function readCheckoutAddress() {
             const a = checkoutAddress();
             const required = [
+                ['co-name', a.name],
                 ['co-phone', a.phone],
                 ['co-location', a.location],
                 ['co-building', a.building],
@@ -2666,7 +2680,7 @@ let products = [
                 } catch(e) { console.error(e); }
 
                 window.currentAuthUser = {
-                    displayName: name || (user.email || '').split('@')[0],
+                    displayName: name || '',
                     phoneNumber: phone || user.phoneNumber || 'Not Provided',
                     email: user.email,
                     location: location,
@@ -2675,7 +2689,8 @@ let products = [
                     landmark: landmark
                 };
 
-                label.textContent = (currentLang === 'ar' ? 'أهلاً، ' : 'Hi, ') + window.currentAuthUser.displayName.split(' ')[0];
+                const greeting = (window.currentAuthUser.displayName || (user.email || '').split('@')[0] || '').split(' ')[0];
+                label.textContent = (currentLang === 'ar' ? 'أهلاً، ' : 'Hi, ') + greeting;
             } else {
                 window.currentAuthUser = null;
                 label.textContent = i18n[currentLang].login;
@@ -2867,7 +2882,7 @@ let products = [
             const address = check.address;
             const orderId = generateOrderId();
             const currentUser = window.currentAuthUser || {};
-            const customerName = currentUser.displayName || currentUser.email || 'Guest Customer';
+            const customerName = (address.name || currentUser.displayName || '').trim();
             const customerEmail = currentUser.email || 'Not Provided';
 
             let productsListText = '';
@@ -2930,6 +2945,12 @@ let products = [
                     apartment: address.apartment,
                     landmark: address.landmark
                 }, { merge: true }).catch(err => console.error(err));
+                // A customer who typed a name once keeps it on the account.
+                if (!user.displayName && address.name) {
+                    updateProfile(user, { displayName: address.name })
+                        .then(() => setDoc(doc(db, 'users', user.uid), { name: address.name }, { merge: true }))
+                        .catch((err) => console.error('Could not save the name on the account:', err));
+                }
                 if (window.currentAuthUser) {
                     Object.assign(window.currentAuthUser, {
                         phoneNumber: address.phone,
